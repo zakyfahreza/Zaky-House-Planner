@@ -1670,15 +1670,15 @@ export function PlannerApp({
       {/* Mobile Floating Pill Dock — sembunyikan saat keyboard aktif agar tidak menutupi input */}
       <nav
         aria-label="Navigasi utama mobile"
-        className={`fixed inset-x-2 bottom-7 z-30 flex items-center justify-center gap-1.5 transition-all duration-200 md:hidden ${keyboardOpen
+        className={`fixed inset-x-2 bottom-7 z-30 flex items-center justify-center gap-2 transition-all duration-200 md:hidden ${keyboardOpen
           ? "pointer-events-none translate-y-24 opacity-0"
           : "translate-y-0 opacity-100"
           }`}
       >
-        <div className="relative flex items-center gap-0.5 rounded-full bg-[var(--theme-nav-bg)] p-1 shadow-xl shadow-black/20 ring-1 ring-white/10">
+        <div className="relative flex items-center gap-1 rounded-full bg-[var(--theme-nav-bg)] p-1.5 shadow-xl shadow-black/20 ring-1 ring-white/10">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-1 top-1 rounded-full bg-[var(--theme-nav-active)] shadow-sm transition-[left,width] duration-350 ease-[cubic-bezier(0.34,1.45,0.64,1)]"
+            className="pointer-events-none absolute bottom-1.5 top-1.5 rounded-full bg-[var(--theme-nav-active)] shadow-sm transition-[left,width] duration-350 ease-[cubic-bezier(0.34,1.45,0.64,1)]"
             style={{
               left: pillPos.left,
               width: pillPos.width,
@@ -1690,32 +1690,32 @@ export function PlannerApp({
               {
                 id: "dashboard" as const,
                 label: "Beranda",
-                icon: <LayoutDashboard className="h-4 w-4 shrink-0" />,
+                icon: <LayoutDashboard className="h-[18px] w-[18px] shrink-0" />,
               },
               {
                 id: "budget" as const,
                 label: "Keuangan",
-                icon: <Wallet className="h-4 w-4 shrink-0" />,
+                icon: <Wallet className="h-[18px] w-[18px] shrink-0" />,
               },
               {
                 id: "reminders" as const,
                 label: "Agenda",
-                icon: <BellRing className="h-4 w-4 shrink-0" />,
+                icon: <BellRing className="h-[18px] w-[18px] shrink-0" />,
               },
               {
                 id: "meals" as const,
                 label: "Menu",
-                icon: <CalendarDays className="h-4 w-4 shrink-0" />,
+                icon: <CalendarDays className="h-[18px] w-[18px] shrink-0" />,
               },
               {
                 id: "grocery" as const,
                 label: "Belanja",
-                icon: <ShoppingBasket className="h-4 w-4 shrink-0" />,
+                icon: <ShoppingBasket className="h-[18px] w-[18px] shrink-0" />,
               },
               {
                 id: "assistant" as const,
                 label: "AI",
-                icon: <Bot className="h-4 w-4 shrink-0" />,
+                icon: <Bot className="h-[18px] w-[18px] shrink-0" />,
               },
             ] as const
           ).map((tab) => {
@@ -1728,9 +1728,9 @@ export function PlannerApp({
                 }}
                 type="button"
                 onClick={() => switchTab(tab.id)}
-                className={`relative z-10 flex items-center gap-1 rounded-full py-2 text-[11.5px] font-bold transition-colors duration-200 ${active
-                  ? "px-3 text-white"
-                  : "px-2 text-[var(--theme-nav-muted)] hover:text-white"
+                className={`relative z-10 flex items-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-colors duration-200 ${active
+                  ? "px-3.5 text-white"
+                  : "px-2.5 max-[374px]:px-2 text-[var(--theme-nav-muted)] hover:text-white"
                   }`}
                 aria-label={tab.label}
               >
@@ -1746,7 +1746,7 @@ export function PlannerApp({
         <button
           type="button"
           onClick={() => handleOpenQuickAdd({ type: "expense" })}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--theme-nav-active)] text-white shadow-xl shadow-black/20 ring-2 ring-[var(--theme-bg)]"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--theme-nav-active)] text-white shadow-xl shadow-black/20 ring-2 ring-[var(--theme-bg)]"
           aria-label="Catat transaksi cepat"
         >
           <Plus className="h-5 w-5" />
