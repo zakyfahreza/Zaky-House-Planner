@@ -293,11 +293,11 @@ export function MealPlannerTab({
                     )}
                   </div>
 
-                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  <div className="mt-3.5 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-1.5">
                     <button
                       type="button"
                       onClick={() => onOpenRecipe(meal)}
-                      className="flex min-w-[90px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--theme-primary)] px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-[var(--theme-primary-hover)]"
+                      className="order-1 flex items-center justify-center gap-1.5 rounded-full bg-[var(--theme-primary)] px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-[var(--theme-primary-hover)] sm:min-w-[90px] sm:flex-1"
                     >
                       <BookOpen className="h-3.5 w-3.5" />
                       Resep
@@ -305,7 +305,7 @@ export function MealPlannerTab({
                     <button
                       type="button"
                       onClick={() => setGorenganTarget(meal)}
-                      className="flex items-center justify-center gap-1 rounded-full border border-[#EFE0C1] bg-[#FBF3E4] px-3 py-2 text-xs font-bold text-[#9A6B21] transition hover:bg-[#F7E8CA]"
+                      className="order-3 flex items-center justify-center gap-1 rounded-full border border-[#EFE0C1] bg-[#FBF3E4] px-3 py-2 text-xs font-bold text-[#9A6B21] transition hover:bg-[#F7E8CA] sm:order-2"
                       title="Tambahkan lauk gorengan rekomendasi AI"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -314,7 +314,7 @@ export function MealPlannerTab({
                     <button
                       type="button"
                       onClick={() => setSwapTarget(meal)}
-                      className="flex items-center justify-center gap-1 rounded-full border border-[var(--theme-border)] bg-white/90 px-3 py-2 text-xs font-bold text-[var(--theme-ink)] hover:bg-white"
+                      className="order-4 flex items-center justify-center gap-1 rounded-full border border-[var(--theme-border)] bg-white/90 px-3 py-2 text-xs font-bold text-[var(--theme-ink)] hover:bg-white sm:order-3"
                     >
                       <ArrowLeftRight className="h-3.5 w-3.5" />
                       Tukar
@@ -322,10 +322,10 @@ export function MealPlannerTab({
                     <button
                       type="button"
                       onClick={() => onToggleCooked(meal.id)}
-                      className={`flex items-center justify-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition ${
+                      className={`order-2 flex items-center justify-center gap-1 rounded-full px-3 py-2 text-xs font-bold transition sm:order-4 ${
                         meal.is_cooked
                           ? "bg-[var(--theme-primary)] text-white"
-                          : "border border-[var(--theme-border)] bg-white/90 text-[var(--theme-primary)]"
+                          : "border border-[var(--theme-border)] bg-white/90 text-[var(--theme-primary)] hover:bg-white"
                       }`}
                     >
                       <Check className="h-3.5 w-3.5" />
