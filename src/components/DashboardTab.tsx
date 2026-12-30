@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import {
+  BarChart3,
   BellRing,
   Check,
   CheckCircle2,
@@ -15,8 +16,10 @@ import {
   Sparkles,
   Sun,
   Wallet,
+  X,
 } from "lucide-react";
 import { CategoryIcon, getCategorySoftTone } from "@/components/CategoryIcon";
+import { ResponsiveModalShell } from "@/components/ModalPortal";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import type { MonthlyBudgetSummary } from "@/lib/budget";
 import {
@@ -70,6 +73,7 @@ export function DashboardTab({
 }: DashboardTabProps) {
   const todayDay = getCurrentPlanDay();
   const [selectedDay, setSelectedDay] = useState<number>(todayDay);
+  const [showOverview, setShowOverview] = useState(false);
 
   const monthMeals = snapshot.mealPlans.filter(
     (m) => m.plan_month === monthKey
@@ -127,6 +131,25 @@ export function DashboardTab({
     .filter((r) => !r.is_done)
     .sort((a, b) => a.reminder_date.localeCompare(b.reminder_date))
     .slice(0, 4);
+
+  const allReminders = snapshot.reminders ?? [];
+  const doneRemindersCount = allReminders.filter((r) => r.is_done).length;
+  const cookedRatio =
+    monthMeals.length > 0
+      ? Math.round((cookedCount / monthMeals.length) * 100)
+      : 0;
+  const agendaRatio =
+    allReminders.length > 0
+      ? Math.round((doneRemindersCount / allReminders.length) * 100)
+      : 0;
+  const billsRatio =
+    fixedBills.length > 0
+      ? Math.round((paidBillsCount / fixedBills.length) * 100)
+      : 0;
+  const totalAccountBalance = (snapshot.accounts ?? []).reduce(
+    (sum, a) => sum + Number(a.balance),
+    0
+  );
 
   const firstName = snapshot.currentUser.full_name.split(" ")[0];
 
@@ -251,6 +274,14 @@ export function DashboardTab({
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-white px-4 py-2.5 text-xs font-bold text-[var(--theme-ink)] transition hover:bg-[var(--theme-soft)]"
               >
                 + Pemasukan
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOverview(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)] px-4 py-2.5 text-xs font-bold text-[var(--theme-soft-text)] shadow-2xs transition hover:opacity-90"
+              >
+                <BarChart3 className="h-3.5 w-3.5 text-[var(--theme-primary)]" />
+                Overview
               </button>
             </div>
           </div>
@@ -787,84 +818,230 @@ export function DashboardTab({
         )}
       </section>
 
-      {/* 4. Kartu Ringkasan Pos (Di bagian bawah) */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => onNavigate("budget")}
-          className="card-elevated rounded-2xl border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/70 p-4 text-left transition hover:-translate-y-0.5"
+      {/* Modal Overview Progres Masak, Budgeting & Agenda */}
+      {showOverview && (
+        <ResponsiveModalShell
+          onClose={() => setShowOverview(false)}
+          maxWidthClass="max-w-xl"
+          cardClassName="rounded-[28px] border border-[var(--theme-border)] bg-white p-5 shadow-2xl sm:p-6"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--theme-primary)] text-white">
-            <Wallet className="h-4 w-4" />
-          </span>
-          <p className="mt-3 text-xs font-semibold text-[var(--theme-muted)]">
-            Tagihan wajib
-          </p>
-          <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
-            {paidBillsCount} / {fixedBills.length}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--theme-muted)]">
-            Sisa: {formatCompactRupiah(summary.unpaidBillsAmount)}
-          </p>
-        </button>
+          <div className="mb-4 flex items-start justify-between gap-3 border-b border-[var(--theme-border)] pb-3.5">
+            <div>
+              <p className="font-handwriting text-xs text-[var(--theme-primary)]">
+                Ringkasan Progres • {formatMonthLabel(monthKey)}
+              </p>
+              <h3 className="font-display text-xl text-[var(--theme-ink)]">
+                Overview Keluarga
+              </h3>
+              <p className="text-[11px] text-[var(--theme-muted)]">
+                Pantau progres masak, budgeting, tagihan &amp; agenda yang sudah
+                dijalankan
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowOverview(false)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] text-[var(--theme-muted)] hover:text-[var(--theme-ink)]"
+              aria-label="Tutup overview"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate("budget")}
-          className="card-elevated rounded-2xl border-[#EFE0D8] bg-[#FAF2EE] p-4 text-left transition hover:-translate-y-0.5"
-        >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#C97B5D] text-white">
-            <ShoppingBasket className="h-4 w-4" />
-          </span>
-          <p className="mt-3 text-xs font-semibold text-[var(--theme-muted)]">
-            Belanja dapur
-          </p>
-          <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
-            {formatCompactRupiah(kitchenSpent)}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--theme-muted)]">
-            Sayur masak &amp; makan luar
-          </p>
-        </button>
+          <div className="space-y-4">
+            {/* 3 Highlight Progress Cards */}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/55 p-3.5">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--theme-soft-text)]">
+                  <span>Tagihan wajib</span>
+                  <Wallet className="h-4 w-4 text-[var(--theme-primary)]" />
+                </div>
+                <p className="mt-1.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
+                  {paidBillsCount} / {fixedBills.length}
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/80">
+                  <div
+                    className="h-full rounded-full bg-[var(--theme-primary)] transition-all"
+                    style={{ width: `${billsRatio}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[10.5px] text-[var(--theme-muted)]">
+                  Sisa tagihan: {formatCompactRupiah(summary.unpaidBillsAmount)}
+                </p>
+              </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate("budget")}
-          className="card-elevated rounded-2xl border-[#E4E0F2] bg-[#F3F1FA] p-4 text-left transition hover:-translate-y-0.5"
-        >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#7C6BB8] text-white">
-            <Fuel className="h-4 w-4" />
-          </span>
-          <p className="mt-3 text-xs font-semibold text-[var(--theme-muted)]">
-            Bensin &amp; motor
-          </p>
-          <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
-            {formatCompactRupiah(motorSpent)}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--theme-muted)]">
-            Bensin + dana servis oli
-          </p>
-        </button>
+              <div className="rounded-2xl border border-[#EFE3CE] bg-[#FBF5EA] p-3.5">
+                <div className="flex items-center justify-between text-xs font-bold text-[#8A6121]">
+                  <span>Progres masak</span>
+                  <ChefHat className="h-4 w-4 text-[#C28D38]" />
+                </div>
+                <p className="mt-1.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
+                  {cookedCount} / {monthMeals.length}
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/85">
+                  <div
+                    className="h-full rounded-full bg-[#C28D38] transition-all"
+                    style={{ width: `${cookedRatio}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[10.5px] text-[var(--theme-muted)]">
+                  {cookedRatio}% menu 30 hari selesai
+                </p>
+              </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate("meals")}
-          className="card-elevated rounded-2xl border-[#EFE3CE] bg-[#FBF5EA] p-4 text-left transition hover:-translate-y-0.5"
-        >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#C28D38] text-white">
-            <ChefHat className="h-4 w-4" />
-          </span>
-          <p className="mt-3 text-xs font-semibold text-[var(--theme-muted)]">
-            Menu 30 hari
-          </p>
-          <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
-            {cookedCount} / {monthMeals.length}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--theme-muted)]">
-            2x masak • Belanja pagi
-          </p>
-        </button>
-      </section>
+              <div className="rounded-2xl border border-[#E7DCF2] bg-[#F7F1FC] p-3.5">
+                <div className="flex items-center justify-between text-xs font-bold text-[#6E3B8F]">
+                  <span>Agenda selesai</span>
+                  <BellRing className="h-4 w-4 text-[#8A56AC]" />
+                </div>
+                <p className="mt-1.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
+                  {doneRemindersCount} / {allReminders.length}
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/85">
+                  <div
+                    className="h-full rounded-full bg-[#8A56AC] transition-all"
+                    style={{ width: `${agendaRatio}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[10.5px] text-[var(--theme-muted)]">
+                  {allReminders.length - doneRemindersCount} agenda aktif
+                </p>
+              </div>
+            </div>
+
+            {/* Ringkasan Budgeting & Pengeluaran Utama */}
+            <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h4 className="text-xs font-extrabold text-[var(--theme-ink)]">
+                  Progres Budgeting &amp; Rekening
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOverview(false);
+                    onNavigate("budget");
+                  }}
+                  className="text-[11px] font-bold text-[var(--theme-primary)] hover:underline"
+                >
+                  Buka Keuangan →
+                </button>
+              </div>
+
+              <div className="mb-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
+                  <p className="text-[10px] text-[var(--theme-muted)]">
+                    Pemasukan
+                  </p>
+                  <p className="mt-0.5 font-extrabold tabular-nums text-[var(--theme-primary)]">
+                    {formatCompactRupiah(summary.totalIncome)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
+                  <p className="text-[10px] text-[var(--theme-muted)]">
+                    Terpakai ({spentRatio}%)
+                  </p>
+                  <p className="mt-0.5 font-extrabold tabular-nums text-[var(--theme-ink)]">
+                    {formatCompactRupiah(summary.totalExpense)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
+                  <p className="flex items-center gap-1 text-[10px] text-[var(--theme-muted)]">
+                    <ShoppingBasket className="h-3 w-3 text-[#C97B5D]" />
+                    Dapur
+                  </p>
+                  <p className="mt-0.5 font-extrabold tabular-nums text-[var(--theme-ink)]">
+                    {formatCompactRupiah(kitchenSpent)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
+                  <p className="flex items-center gap-1 text-[10px] text-[var(--theme-muted)]">
+                    <Fuel className="h-3 w-3 text-[#7C6BB8]" />
+                    Bensin &amp; Motor
+                  </p>
+                  <p className="mt-0.5 font-extrabold tabular-nums text-[var(--theme-ink)]">
+                    {formatCompactRupiah(motorSpent)}
+                  </p>
+                </div>
+              </div>
+
+              {(snapshot.accounts ?? []).length > 0 && (
+                <p className="mb-3 rounded-xl bg-white px-3 py-2 text-[11px] font-semibold text-[var(--theme-ink)] border border-[var(--theme-border)]/70">
+                  Total saldo rekening &amp; dompet:{" "}
+                  <strong className="text-[var(--theme-primary)] tabular-nums">
+                    {formatRupiah(totalAccountBalance)}
+                  </strong>
+                </p>
+              )}
+
+              <div className="space-y-2">
+                {summary.categoryStatuses.map((cs) => {
+                  const pct =
+                    cs.category.monthly_limit > 0
+                      ? Math.min(
+                          100,
+                          Math.round(
+                            (cs.spent / cs.category.monthly_limit) * 100
+                          )
+                        )
+                      : 0;
+                  return (
+                    <div key={cs.category.id} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-[var(--theme-ink)]">
+                          {cs.category.name}
+                        </span>
+                        <span className="tabular-nums text-[var(--theme-muted)]">
+                          {formatCompactRupiah(cs.spent)} /{" "}
+                          {formatCompactRupiah(cs.category.monthly_limit)} (
+                          {pct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-white">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            pct >= 95
+                              ? "bg-red-500"
+                              : pct >= 75
+                              ? "bg-amber-500"
+                              : "bg-[var(--theme-primary)]"
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Aksi Cepat ke Halaman Terkait */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOverview(false);
+                  onNavigate("meals");
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] py-2.5 text-xs font-bold text-[var(--theme-ink)] hover:bg-[var(--theme-soft)]"
+              >
+                <ChefHat className="h-3.5 w-3.5 text-[var(--theme-primary)]" />
+                Kelola Menu 30 Hari
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOverview(false);
+                  onNavigate("reminders");
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] py-2.5 text-xs font-bold text-[var(--theme-ink)] hover:bg-[var(--theme-soft)]"
+              >
+                <BellRing className="h-3.5 w-3.5 text-[#8A56AC]" />
+                Lihat Agenda Keluarga
+              </button>
+            </div>
+          </div>
+        </ResponsiveModalShell>
+      )}
     </div>
   );
 }
