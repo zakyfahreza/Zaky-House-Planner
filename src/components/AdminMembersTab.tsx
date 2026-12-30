@@ -12,7 +12,7 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import { ModalPortal } from "@/components/ModalPortal";
+import { ResponsiveModalShell } from "@/components/ModalPortal";
 import type { MemberProfile, MemberRole, PlannerSnapshot } from "@/types/planner";
 
 interface AdminMembersTabProps {
@@ -549,16 +549,8 @@ export function AdminMembersTab({
 
       {/* Modal Centered: Edit Informasi Anggota Keluarga */}
       {editingMember && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            onClick={() => setEditingMember(null)}
-          >
-            <form
-              onSubmit={handleSaveEdit}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-[28px] border border-[var(--theme-border)] bg-white p-5 shadow-2xl sm:p-6"
-            >
+        <ResponsiveModalShell onClose={() => setEditingMember(null)}>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-display text-xl text-[var(--theme-ink)]">
@@ -683,8 +675,7 @@ export function AdminMembersTab({
               </button>
             </div>
           </form>
-        </div>
-        </ModalPortal>
+        </ResponsiveModalShell>
       )}
     </div>
   );

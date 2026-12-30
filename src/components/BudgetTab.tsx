@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { AccountManagerSection } from "@/components/AccountManagerSection";
 import { CategoryIcon, getCategorySoftTone } from "@/components/CategoryIcon";
-import { ModalPortal } from "@/components/ModalPortal";
+import { ResponsiveModalShell } from "@/components/ModalPortal";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import type { MonthlyBudgetSummary } from "@/lib/budget";
 import {
@@ -1039,18 +1039,10 @@ export function BudgetTab({
         </section>
       )}
 
-      {/* Modal Edit Pos (Centered via ModalPortal agar tidak tertimpa header) */}
+      {/* Modal Edit Pos (Centered & Keyboard-Safe) */}
       {editingCat && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            onClick={() => setEditingCat(null)}
-          >
-            <form
-              onSubmit={handleSaveEdit}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl"
-            >
+        <ResponsiveModalShell onClose={() => setEditingCat(null)}>
+            <form onSubmit={handleSaveEdit} className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-lg text-[var(--theme-ink)]">
                   Atur Pagu: {editingCat.name}
@@ -1097,22 +1089,13 @@ export function BudgetTab({
                 Simpan Perubahan
               </button>
             </form>
-          </div>
-        </ModalPortal>
+        </ResponsiveModalShell>
       )}
 
-      {/* Modal Tambah Pos Baru (Centered via ModalPortal) */}
+      {/* Modal Tambah Pos Baru (Centered & Keyboard-Safe) */}
       {showAddCat && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            onClick={() => setShowAddCat(false)}
-          >
-            <form
-              onSubmit={handleCreateCategory}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl"
-            >
+        <ResponsiveModalShell onClose={() => setShowAddCat(false)}>
+            <form onSubmit={handleCreateCategory} className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-lg text-[var(--theme-ink)]">
                   Tambah Anggaran Baru
@@ -1173,8 +1156,7 @@ export function BudgetTab({
                 Tambahkan Anggaran
               </button>
             </form>
-          </div>
-        </ModalPortal>
+        </ResponsiveModalShell>
       )}
     </div>
   );

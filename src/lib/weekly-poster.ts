@@ -94,284 +94,6 @@ function drawRoundedRect(
   ctx.roundRect(x, y, w, h, r);
 }
 
-/**
- * Menggambar ilustrasi piring & mangkuk hidangan bergaya watercolor editorial
- * sesuai jenis lauk, model sayur (tumis/kuah), dan lauk gorengan pendamping.
- */
-function drawMealIllustration(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  meal: MealPlanItem
-) {
-  const titleLower = meal.dish_title.toLowerCase();
-  const isKuah = meal.veggie_style === "kuah";
-  const hasGorengan =
-    titleLower.includes("bakwan") ||
-    titleLower.includes("mendoan") ||
-    titleLower.includes("tahu isi") ||
-    titleLower.includes("perkedel") ||
-    titleLower.includes("martabak") ||
-    titleLower.includes("tepung krispi");
-
-  ctx.save();
-
-  // Frame kartu ilustrasi lembut
-  drawRoundedRect(ctx, x, y, size, size, 20);
-  const bgGrad = ctx.createRadialGradient(
-    x + size * 0.45,
-    y + size * 0.4,
-    8,
-    x + size * 0.5,
-    y + size * 0.5,
-    size * 0.72
-  );
-  bgGrad.addColorStop(0, "#FFFFFF");
-  bgGrad.addColorStop(0.65, isKuah ? "#EAF3ED" : "#FBF4E4");
-  bgGrad.addColorStop(1, "#E2ECE5");
-  ctx.fillStyle = bgGrad;
-  ctx.fill();
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = "#D4DFD6";
-  ctx.stroke();
-
-  // Piring utama
-  const plateCx = isKuah ? x + size * 0.42 : x + size * 0.5;
-  const plateCy = isKuah ? y + size * 0.58 : y + size * 0.53;
-  const plateR = isKuah ? size * 0.31 : size * 0.37;
-
-  ctx.save();
-  ctx.shadowColor = "rgba(31, 58, 43, 0.14)";
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 3;
-  ctx.beginPath();
-  ctx.arc(plateCx, plateCy, plateR, 0, Math.PI * 2);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fill();
-  ctx.restore();
-
-  ctx.beginPath();
-  ctx.arc(plateCx, plateCy, plateR * 0.82, 0, Math.PI * 2);
-  ctx.fillStyle = "#FAF8F2";
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "#E5E7DF";
-  ctx.stroke();
-
-  // Gambar Sayur Tumis di bagian atas/kanan piring bila bukan kuah
-  if (!isKuah) {
-    const greens = ["#4E8762", "#3A6E4D", "#6DA37D"];
-    for (let i = 0; i < 6; i++) {
-      const ang = -0.9 + i * 0.36;
-      const gx = plateCx + Math.cos(ang) * plateR * 0.42;
-      const gy = plateCy + Math.sin(ang) * plateR * 0.36 - 4;
-      ctx.save();
-      ctx.translate(gx, gy);
-      ctx.rotate(ang);
-      ctx.fillStyle = greens[i % greens.length];
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 7, 3.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    if (titleLower.includes("wortel") || titleLower.includes("cabai")) {
-      ctx.fillStyle = "#D96B38";
-      ctx.beginPath();
-      ctx.arc(plateCx + 10, plateCy - 12, 2.5, 0, Math.PI * 2);
-      ctx.arc(plateCx + 16, plateCy - 4, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Gambar Lauk Utama di atas piring
-  const p = meal.protein_type;
-  if (p === "ikan" || titleLower.includes("ikan") || titleLower.includes("lele") || titleLower.includes("nila") || titleLower.includes("tongkol") || titleLower.includes("pindang")) {
-    // Ikan goreng/bumbu utuh keemasan
-    ctx.save();
-    ctx.translate(plateCx - 2, plateCy + 4);
-    ctx.rotate(-0.28);
-    ctx.fillStyle = "#C77D38";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, plateR * 0.56, plateR * 0.27, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Ekor ikan
-    ctx.beginPath();
-    ctx.moveTo(plateR * 0.48, 0);
-    ctx.lineTo(plateR * 0.74, -plateR * 0.2);
-    ctx.lineTo(plateR * 0.74, plateR * 0.2);
-    ctx.closePath();
-    ctx.fillStyle = "#B46B2A";
-    ctx.fill();
-    // Garis sayatan krispi + mata
-    ctx.strokeStyle = "#F3D39C";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-6, -5);
-    ctx.lineTo(-2, 5);
-    ctx.moveTo(2, -5);
-    ctx.lineTo(6, 5);
-    ctx.stroke();
-    ctx.fillStyle = "#1E2822";
-    ctx.beginPath();
-    ctx.arc(-plateR * 0.34, -2, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    // Sambal tomat & jeruk nipis mini
-    ctx.fillStyle = "#D4493A";
-    ctx.beginPath();
-    ctx.arc(plateCx - plateR * 0.42, plateCy + plateR * 0.42, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#70A955";
-    ctx.beginPath();
-    ctx.arc(plateCx + plateR * 0.35, plateCy + plateR * 0.42, 4, 0, Math.PI);
-    ctx.fill();
-  } else if (p === "telur" || (p === "kombinasi" && titleLower.includes("telur"))) {
-    if (titleLower.includes("dadar") || titleLower.includes("fuyunghai")) {
-      // Telur dadar gulung/lipat hangat dengan daun bawang
-      ctx.fillStyle = "#E7AA3B";
-      ctx.beginPath();
-      ctx.ellipse(plateCx - 4, plateCy + 4, plateR * 0.48, plateR * 0.34, 0.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#3E7A4E";
-      ctx.fillRect(plateCx - 10, plateCy, 3, 2);
-      ctx.fillRect(plateCx + 2, plateCy + 5, 3, 2);
-    } else if (titleLower.includes("ceplok")) {
-      // Telur mata sapi / ceplok + saus kecap
-      ctx.fillStyle = "#FFFFFF";
-      ctx.strokeStyle = "#E5DFC8";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(plateCx - 4, plateCy + 4, plateR * 0.44, plateR * 0.38, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#F0A824";
-      ctx.beginPath();
-      ctx.arc(plateCx - 4, plateCy + 3, plateR * 0.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      // Telur rebus / balado / semur belah dua
-      for (const dx of [-8, 7]) {
-        ctx.fillStyle = titleLower.includes("balado") ? "#D64937" : "#8A5230";
-        ctx.beginPath();
-        ctx.ellipse(plateCx + dx, plateCy + 5, 8.5, 11, dx < 0 ? -0.2 : 0.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#FFFFFF";
-        ctx.beginPath();
-        ctx.ellipse(plateCx + dx, plateCy + 5, 6.2, 8.5, dx < 0 ? -0.2 : 0.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#F0B130";
-        ctx.beginPath();
-        ctx.arc(plateCx + dx, plateCy + 6, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  } else if (p === "tempe" || titleLower.includes("tempe")) {
-    // Potongan tempe keemasan / orek kecap
-    const slices = [
-      { dx: -10, dy: 5, rot: -0.25 },
-      { dx: 2, dy: 0, rot: 0.1 },
-      { dx: -2, dy: 10, rot: 0.22 },
-    ];
-    for (const sl of slices) {
-      ctx.save();
-      ctx.translate(plateCx + sl.dx, plateCy + sl.dy);
-      ctx.rotate(sl.rot);
-      drawRoundedRect(ctx, -9, -6, 18, 12, 3);
-      ctx.fillStyle = titleLower.includes("bacem") || titleLower.includes("orek") ? "#9C5B31" : "#DFAD5B";
-      ctx.fill();
-      ctx.strokeStyle = "#B87E36";
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-      ctx.restore();
-    }
-  } else {
-    // Tahu kuning/putih goreng lembut
-    const cubes = [
-      { dx: -10, dy: 4 },
-      { dx: 4, dy: -2 },
-      { dx: 0, dy: 11 },
-    ];
-    for (const c of cubes) {
-      drawRoundedRect(ctx, plateCx + c.dx - 7, plateCy + c.dy - 6, 14, 12, 3);
-      ctx.fillStyle = titleLower.includes("kuning") ? "#EFC04D" : "#F5E2B3";
-      ctx.fill();
-      ctx.strokeStyle = "#C99F4B";
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-    }
-  }
-
-  // Mangkuk Sayur Berkuah di kanan atas bila model "kuah"
-  if (isKuah) {
-    const bowlCx = x + size * 0.72;
-    const bowlCy = y + size * 0.34;
-    const bowlR = size * 0.22;
-
-    ctx.save();
-    ctx.shadowColor = "rgba(31, 58, 43, 0.15)";
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetY = 2;
-    ctx.beginPath();
-    ctx.arc(bowlCx, bowlCy, bowlR, 0, Math.PI * 2);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fill();
-    ctx.restore();
-
-    ctx.beginPath();
-    ctx.arc(bowlCx, bowlCy, bowlR * 0.82, 0, Math.PI * 2);
-    ctx.fillStyle =
-      titleLower.includes("lodeh") || titleLower.includes("santan") || titleLower.includes("kuning")
-        ? "#F6D988"
-        : titleLower.includes("semur")
-        ? "#A8744A"
-        : "#DFECDF";
-    ctx.fill();
-
-    // Potongan sayur di mangkuk kuah
-    ctx.fillStyle = "#458359";
-    ctx.beginPath();
-    ctx.arc(bowlCx - 4, bowlCy - 2, 3.2, 0, Math.PI * 2);
-    ctx.arc(bowlCx + 5, bowlCy + 3, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#E88438";
-    ctx.beginPath();
-    ctx.arc(bowlCx + 4, bowlCy - 4, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Uap hangat halus
-    ctx.strokeStyle = "rgba(93, 106, 98, 0.45)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(bowlCx - 4, bowlCy - bowlR - 2);
-    ctx.quadraticCurveTo(bowlCx - 7, bowlCy - bowlR - 7, bowlCx - 3, bowlCy - bowlR - 11);
-    ctx.moveTo(bowlCx + 4, bowlCy - bowlR - 1);
-    ctx.quadraticCurveTo(bowlCx + 1, bowlCy - bowlR - 6, bowlCx + 5, bowlCy - bowlR - 10);
-    ctx.stroke();
-  }
-
-  // Pelengkap gorengan krispi di tepi piring
-  if (hasGorengan) {
-    const gx = x + size * 0.78;
-    const gy = y + size * 0.76;
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(gx, gy, 11, 8, -0.2, 0, Math.PI * 2);
-    ctx.fillStyle = "#DC9A3C";
-    ctx.fill();
-    ctx.strokeStyle = "#B47524";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = "#4C875B";
-    ctx.fillRect(gx - 4, gy - 2, 3, 2);
-    ctx.fillStyle = "#E36B2C";
-    ctx.fillRect(gx + 2, gy + 1, 2.5, 2);
-    ctx.restore();
-  }
-
-  ctx.restore();
-}
-
 export async function generateWeeklyMealPosterDataUrl(
   opts: WeeklyPosterOptions
 ): Promise<string> {
@@ -446,10 +168,10 @@ export async function generateWeeklyMealPosterDataUrl(
     const measureMeal = (meal?: MealPlanItem) => {
       if (!meal) return { title: [], ing: [], step: [] };
       const boxInnerW = INNER_W - 36;
-      mCtx.font = "700 21px Georgia, serif";
-      const title = wrapLines(mCtx, meal.dish_title, boxInnerW - 116, 3);
+      mCtx.font = "700 23px Georgia, serif";
+      const title = wrapLines(mCtx, meal.dish_title, boxInnerW - 8, 2);
 
-      mCtx.font = "500 16px sans-serif";
+      mCtx.font = "500 17px sans-serif";
       const ingText = meal.ingredients
         .map((i) => `${i.name} (${i.qty} ${i.unit})`)
         .join("  •  ");
@@ -457,7 +179,7 @@ export async function generateWeeklyMealPosterDataUrl(
 
       let step: string[] = [];
       if (opts.includeRecipeSteps && meal.steps.length > 0) {
-        mCtx.font = "500 15.5px sans-serif";
+        mCtx.font = "500 16.5px sans-serif";
         const stepText = meal.steps
           .map((s, idx) => `${idx + 1}. ${s}`)
           .join("  ");
@@ -474,11 +196,11 @@ export async function generateWeeklyMealPosterDataUrl(
       ing: string[];
       step: string[];
     }) => {
-      const heroH = Math.max(102, m.title.length * 28 + 10);
-      const bahanH = 28 + m.ing.length * 23 + 10;
+      const heroH = Math.max(36, m.title.length * 30 + 6);
+      const bahanH = 28 + m.ing.length * 24 + 10;
       const resepH =
-        m.step.length > 0 ? 14 + 28 + m.step.length * 22 + 12 : 0;
-      return 16 + 34 + heroH + 10 + bahanH + resepH + 14;
+        m.step.length > 0 ? 14 + 30 + m.step.length * 23 + 12 : 0;
+      return 16 + 32 + heroH + 10 + bahanH + resepH + 14;
     };
 
     let h = 24 + 44;
@@ -673,11 +395,11 @@ export async function generateWeeklyMealPosterDataUrl(
     ingLines: string[],
     stepLines: string[]
   ): number => {
-    const heroH = Math.max(102, titleLines.length * 28 + 10);
-    const bahanH = 28 + ingLines.length * 23 + 10;
+    const heroH = Math.max(36, titleLines.length * 30 + 6);
+    const bahanH = 28 + ingLines.length * 24 + 10;
     const resepH =
-      stepLines.length > 0 ? 14 + 28 + stepLines.length * 22 + 12 : 0;
-    const boxH = 16 + 34 + heroH + 10 + bahanH + resepH + 14;
+      stepLines.length > 0 ? 14 + 30 + stepLines.length * 23 + 12 : 0;
+    const boxH = 16 + 32 + heroH + 10 + bahanH + resepH + 14;
 
     drawRoundedRect(ctx, x, y, w, boxH, 20);
     ctx.fillStyle = bgTint;
@@ -692,7 +414,7 @@ export async function generateWeeklyMealPosterDataUrl(
 
     // Baris atas: label slot + estimasi harga
     ctx.fillStyle = colors.secondary;
-    ctx.font = "700 14px sans-serif";
+    ctx.font = "700 14.5px sans-serif";
     ctx.fillText(
       `${slotLabel} • ${meal.protein_type.charAt(0).toUpperCase() + meal.protein_type.slice(1)} • ${
         meal.veggie_style === "tumis" ? "Tumis" : "Kuah"
@@ -703,7 +425,7 @@ export async function generateWeeklyMealPosterDataUrl(
 
     if (opts.includePrices) {
       const priceStr = formatRupiah(meal.estimated_cost);
-      ctx.font = "700 15px sans-serif";
+      ctx.font = "700 15.5px sans-serif";
       const pw = ctx.measureText(priceStr).width;
       ctx.fillStyle = "#FFFFFF";
       drawRoundedRect(ctx, padX + innerW - pw - 22, innerY - 4, pw + 22, 26, 13);
@@ -715,42 +437,33 @@ export async function generateWeeklyMealPosterDataUrl(
       ctx.fillText(priceStr, padX + innerW - pw - 11, innerY + 14);
     }
 
-    innerY += 34;
+    innerY += 32;
 
-    // Hero baris menu: judul masakan di kiri + ilustrasi piring menu di kanan
-    const illusSize = 100;
-    drawMealIllustration(
-      ctx,
-      padX + innerW - illusSize,
-      innerY,
-      illusSize,
-      meal
-    );
-
-    let titleY = innerY + 18;
+    // Judul masakan lebar penuh (tanpa ilustrasi agar tulisan lega & nyaman dibaca)
+    let titleY = innerY + 20;
     ctx.fillStyle = colors.ink;
-    ctx.font = "700 21px Georgia, serif";
+    ctx.font = "700 23px Georgia, serif";
     for (const line of titleLines) {
       ctx.fillText(line, padX, titleY);
-      titleY += 28;
+      titleY += 30;
     }
 
     innerY += heroH + 10;
 
     // Bagian 1: Bahan Masak (Lencana jelas + warna teks kontras)
     ctx.fillStyle = colors.soft;
-    drawRoundedRect(ctx, padX, innerY, 114, 22, 11);
+    drawRoundedRect(ctx, padX, innerY, 118, 23, 11.5);
     ctx.fill();
     ctx.fillStyle = colors.secondary;
-    ctx.font = "700 12px sans-serif";
-    ctx.fillText("Bahan Masak", padX + 14, innerY + 15);
+    ctx.font = "700 12.5px sans-serif";
+    ctx.fillText("Bahan Masak", padX + 14, innerY + 16);
     innerY += 28;
 
     ctx.fillStyle = colors.ink;
-    ctx.font = "500 16px sans-serif";
+    ctx.font = "500 17px sans-serif";
     for (const line of ingLines) {
-      ctx.fillText(line, padX + 4, innerY + 14);
-      innerY += 23;
+      ctx.fillText(line, padX + 4, innerY + 15);
+      innerY += 24;
     }
     innerY += 10;
 
@@ -764,27 +477,27 @@ export async function generateWeeklyMealPosterDataUrl(
       ctx.stroke();
 
       innerY += 12;
-      const stripH = 28 + stepLines.length * 22 + 12;
+      const stripH = 30 + stepLines.length * 23 + 12;
       drawRoundedRect(ctx, padX, innerY, innerW, stripH, 14);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
       ctx.fill();
       ctx.strokeStyle = colors.softStrong;
       ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.fillStyle = colors.primary;
-      drawRoundedRect(ctx, padX + 12, innerY + 10, 112, 22, 11);
+      drawRoundedRect(ctx, padX + 12, innerY + 10, 116, 23, 11.5);
       ctx.fill();
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 12px sans-serif";
-      ctx.fillText("Cara Masak", padX + 24, innerY + 25);
+      ctx.font = "700 12.5px sans-serif";
+      ctx.fillText("Cara Masak", padX + 24, innerY + 26);
 
       let sy = innerY + 42;
       ctx.fillStyle = colors.secondary;
-      ctx.font = "500 15.5px sans-serif";
+      ctx.font = "500 16.5px sans-serif";
       for (const line of stepLines) {
-        ctx.fillText(line, padX + 12, sy + 12);
-        sy += 22;
+        ctx.fillText(line, padX + 12, sy + 13);
+        sy += 23;
       }
     }
 

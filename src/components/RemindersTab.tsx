@@ -10,7 +10,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { ModalPortal } from "@/components/ModalPortal";
+import { DatePickerField } from "@/components/DatePickerField";
+import { ResponsiveModalShell } from "@/components/ModalPortal";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import {
   formatDateShort,
@@ -421,18 +422,10 @@ export function RemindersTab({
         </section>
       </div>
 
-      {/* Modal Tambah Agenda (Centered) */}
+      {/* Modal Tambah Agenda (Centered & Keyboard-Safe) */}
       {showAddModal && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            onClick={() => setShowAddModal(false)}
-          >
-            <form
-              onSubmit={handleSubmit}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-[28px] bg-white p-5 shadow-2xl sm:p-6"
-            >
+        <ResponsiveModalShell onClose={() => setShowAddModal(false)}>
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display text-xl text-[var(--theme-ink)]">
@@ -470,12 +463,10 @@ export function RemindersTab({
                 <label className="mb-1 block text-xs font-bold text-[var(--theme-muted)]">
                   Tanggal
                 </label>
-                <input
-                  type="date"
+                <DatePickerField
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] px-3 py-2 text-sm outline-none focus:border-[var(--theme-primary)] focus:bg-white"
-                  required
+                  onChange={setDate}
+                  ariaLabel="Tanggal agenda"
                 />
               </div>
               <div>
@@ -540,8 +531,7 @@ export function RemindersTab({
               {saving ? "Menyimpan..." : "Simpan Agenda"}
             </button>
           </form>
-        </div>
-        </ModalPortal>
+        </ResponsiveModalShell>
       )}
     </div>
   );

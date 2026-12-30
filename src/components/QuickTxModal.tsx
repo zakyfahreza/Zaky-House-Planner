@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, Landmark, X } from "lucide-react";
 import { CategoryIcon, getCategorySoftTone } from "@/components/CategoryIcon";
-import { ModalPortal } from "@/components/ModalPortal";
+import { DatePickerField } from "@/components/DatePickerField";
+import { ResponsiveModalShell } from "@/components/ModalPortal";
 import { formatCompactRupiah, formatRupiah, getTodayDateString } from "@/lib/format";
 import type {
   BudgetCategory,
@@ -108,15 +109,7 @@ export function QuickTxModal({
   }
 
   return (
-    <ModalPortal>
-      <div
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-        onClick={onClose}
-      >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[28px] border border-[var(--theme-border)] bg-white p-5 shadow-2xl sm:p-6"
-        >
+    <ResponsiveModalShell onClose={onClose}>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="font-display text-xl text-[var(--theme-ink)]">
@@ -311,11 +304,10 @@ export function QuickTxModal({
               <label className="mb-1 block text-xs font-bold text-[var(--theme-muted)]">
                 Tanggal
               </label>
-              <input
-                type="date"
+              <DatePickerField
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] px-3.5 py-2 text-sm outline-none focus:border-[var(--theme-primary)] focus:bg-white"
+                onChange={setDate}
+                ariaLabel="Tanggal transaksi"
               />
             </div>
           </div>
@@ -348,8 +340,6 @@ export function QuickTxModal({
             {submitting ? "Menyimpan..." : "Simpan Transaksi"}
           </button>
         </form>
-      </div>
-    </div>
-    </ModalPortal>
+    </ResponsiveModalShell>
   );
 }

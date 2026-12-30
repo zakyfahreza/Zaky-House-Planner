@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { AccountManagerSection } from "@/components/AccountManagerSection";
 import { AdminMembersTab } from "@/components/AdminMembersTab";
-import { ModalPortal } from "@/components/ModalPortal";
+import { ResponsiveModalShell } from "@/components/ModalPortal";
 import { SiteIcon } from "@/components/SiteIcon";
 import { formatCompactRupiah, formatRupiah } from "@/lib/format";
 import type {
@@ -960,18 +960,10 @@ export function SettingsTab({
         </div>
       )}
 
-      {/* Modal Tambah / Edit Bahan Masak via ModalPortal */}
+      {/* Modal Tambah / Edit Bahan Masak (Keyboard-Safe) */}
       {ingModalMode && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            onClick={closeIngredientModal}
-          >
-            <form
-              onSubmit={handleSubmitIngredientModal}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-[28px] border border-[var(--theme-border)] bg-white p-5 shadow-2xl sm:p-6"
-            >
+        <ResponsiveModalShell onClose={closeIngredientModal}>
+            <form onSubmit={handleSubmitIngredientModal} className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="font-display text-xl text-[var(--theme-ink)]">
@@ -1104,8 +1096,7 @@ export function SettingsTab({
                 </button>
               </div>
             </form>
-          </div>
-        </ModalPortal>
+        </ResponsiveModalShell>
       )}
     </div>
   );

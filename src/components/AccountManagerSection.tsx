@@ -14,7 +14,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { ModalPortal } from "@/components/ModalPortal";
+import { ResponsiveModalShell } from "@/components/ModalPortal";
 import { formatCompactRupiah, formatRupiah } from "@/lib/format";
 import type { AccountType, FinancialAccount } from "@/types/planner";
 
@@ -374,16 +374,8 @@ export function AccountManagerSection({
 
       {/* Modal Tambah / Edit Rekening & Atur Saldo */}
       {modalMode && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            onClick={closeModal}
-          >
-            <form
-              onSubmit={handleSave}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-[28px] border border-[var(--theme-border)] bg-white p-5 shadow-2xl sm:p-6"
-            >
+        <ResponsiveModalShell onClose={closeModal}>
+            <form onSubmit={handleSave} className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="font-display text-xl text-[var(--theme-ink)]">
@@ -547,8 +539,7 @@ export function AccountManagerSection({
                 </button>
               </div>
             </form>
-          </div>
-        </ModalPortal>
+        </ResponsiveModalShell>
       )}
     </section>
   );
