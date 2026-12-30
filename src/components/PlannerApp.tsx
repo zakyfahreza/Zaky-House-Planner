@@ -1302,7 +1302,7 @@ export function PlannerApp({
 
         {/* Main Workspace — lebar max-w-6xl px-3 sm:px-6 sama persis dengan Header */}
         <main
-          className={`mx-auto max-w-6xl px-3 pt-4 sm:px-6 md:pb-12 md:pt-5 ${keyboardOpen ? "pb-6" : "pb-28"
+          className={`mx-auto max-w-6xl px-3 pt-4 sm:px-6 md:pb-12 md:pt-5 ${keyboardOpen ? "pb-6" : "pb-32"
             }`}
         >
           <div key={activeTab} className="animate-tab-fade">
@@ -1688,7 +1688,7 @@ export function PlannerApp({
       {/* Mobile Floating Pill Dock — sembunyikan saat keyboard aktif agar tidak menutupi input */}
       <nav
         aria-label="Navigasi utama mobile"
-        className={`fixed inset-x-3 bottom-4 z-30 flex items-center justify-center gap-2 transition-all duration-200 md:hidden ${keyboardOpen
+        className={`fixed inset-x-3 bottom-7 z-30 flex items-center justify-center gap-2 transition-all duration-200 md:hidden ${keyboardOpen
           ? "pointer-events-none translate-y-24 opacity-0"
           : "translate-y-0 opacity-100"
           }`}
