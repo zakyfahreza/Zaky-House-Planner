@@ -346,7 +346,7 @@ export function BudgetTab({
 
           <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] px-3.5 py-3">
             <p className="text-[11px] font-semibold text-[var(--theme-muted)]">
-              Total target anggaran
+              Total anggaran bulanan
             </p>
             <p className="mt-0.5 text-base font-extrabold tabular-nums text-[var(--theme-ink)] sm:text-xl">
               {formatCompactRupiah(summary.totalAllocated)}
@@ -356,8 +356,8 @@ export function BudgetTab({
           <div className="rounded-2xl border border-[#EFE3CE] bg-[#FBF5EA] px-3.5 py-3">
             <p className="text-[11px] font-semibold text-[var(--theme-muted)]">
               {summary.unallocatedIncome >= 0
-                ? "Sisa belum dialokasikan"
-                : "Melebihi pemasukan"}
+                ? "Belum dialokasikan"
+                : "Anggaran melebihi pemasukan"}
             </p>
             <p
               className={`mt-0.5 text-base font-extrabold tabular-nums sm:text-xl ${
@@ -366,7 +366,9 @@ export function BudgetTab({
                   : "text-red-600"
               }`}
             >
-              {formatCompactRupiah(summary.unallocatedIncome)}
+              {summary.unallocatedIncome >= 0
+                ? formatCompactRupiah(summary.unallocatedIncome)
+                : `Kurang ${formatCompactRupiah(Math.abs(summary.unallocatedIncome))}`}
             </p>
           </div>
         </div>
@@ -467,7 +469,7 @@ export function BudgetTab({
                             {category.name}
                           </p>
                           <p className="text-[11px] text-[var(--theme-muted)]">
-                            {GROUP_LABELS[category.group_type]} • Pagu{" "}
+                            {GROUP_LABELS[category.group_type]} • Anggaran{" "}
                             {formatCompactRupiah(category.monthly_limit)}
                           </p>
                         </div>
@@ -506,22 +508,26 @@ export function BudgetTab({
                     </div>
 
                     <div className="mt-3">
-                      <div className="mb-1 flex justify-between text-[11px]">
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
                         <span className="text-[var(--theme-muted)]">
-                          Terpakai{" "}
+                          Dipakai{" "}
                           <strong className="text-[var(--theme-ink)]">
                             {formatRupiah(spent)}
                           </strong>
                         </span>
                         <span
-                          className={`font-bold tabular-nums ${
+                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
                             isOver
-                              ? "text-red-600"
-                              : "text-[var(--theme-primary)]"
+                              ? "bg-red-50 text-red-600"
+                              : percentUsed >= 80
+                              ? "bg-amber-50 text-amber-700"
+                              : "bg-[var(--theme-soft)] text-[var(--theme-soft-text)]"
                           }`}
                         >
                           {isOver
                             ? `Lebih ${formatCompactRupiah(Math.abs(remaining))}`
+                            : remaining === 0
+                            ? "Pas terpakai"
                             : `Sisa ${formatCompactRupiah(remaining)}`}
                         </span>
                       </div>
@@ -551,10 +557,10 @@ export function BudgetTab({
                 <tr className="border-b border-[var(--theme-border)] text-[11px] font-bold text-[var(--theme-muted)]">
                   <th className="pb-3">Kategori anggaran</th>
                   <th className="pb-3">Kelompok</th>
-                  <th className="pb-3 text-right">Target / pagu</th>
-                  <th className="pb-3 text-right">Terpakai</th>
-                  <th className="pb-3 text-right">Sisa</th>
-                  <th className="pb-3 pl-4">Progres</th>
+                  <th className="pb-3 text-right">Anggaran / bln</th>
+                  <th className="pb-3 text-right">Sudah dipakai</th>
+                  <th className="pb-3 text-right">Status &amp; sisa</th>
+                  <th className="pb-3 pl-4">Pemakaian</th>
                   <th className="pb-3 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -605,16 +611,22 @@ export function BudgetTab({
                         <td className="py-3.5 text-right font-bold tabular-nums text-[var(--theme-ink)]">
                           {formatRupiah(spent)}
                         </td>
-                        <td
-                          className={`py-3.5 text-right font-extrabold tabular-nums ${
-                            isOver
-                              ? "text-red-600"
-                              : "text-[var(--theme-primary)]"
-                          }`}
-                        >
-                          {isOver
-                            ? `-${formatRupiah(Math.abs(remaining))}`
-                            : formatRupiah(remaining)}
+                        <td className="py-3.5 text-right">
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                              isOver
+                                ? "bg-red-50 text-red-600"
+                                : remaining === 0
+                                ? "bg-[var(--theme-surface-muted)] text-[var(--theme-muted)]"
+                                : "bg-[var(--theme-soft)]/80 text-[var(--theme-primary)]"
+                            }`}
+                          >
+                            {isOver
+                              ? `Lebih ${formatRupiah(Math.abs(remaining))}`
+                              : remaining === 0
+                              ? "Pas terpakai"
+                              : `Sisa ${formatRupiah(remaining)}`}
+                          </span>
                         </td>
                         <td className="py-3.5 pl-4">
                           <div className="flex items-center gap-2">
@@ -632,8 +644,20 @@ export function BudgetTab({
                                 }}
                               />
                             </div>
-                            <span className="text-[10px] font-bold tabular-nums text-[var(--theme-muted)]">
-                              {percentUsed}%
+                            <span
+                              className={`text-[10px] font-bold tabular-nums ${
+                                isOver
+                                  ? "text-red-600"
+                                  : percentUsed >= 80
+                                  ? "text-amber-700"
+                                  : "text-[var(--theme-muted)]"
+                              }`}
+                            >
+                              {isOver
+                                ? "Melebihi"
+                                : percentUsed >= 80
+                                ? `${percentUsed}%`
+                                : "Aman"}
                             </span>
                           </div>
                         </td>

@@ -168,6 +168,7 @@ export function PlannerApp({
 }: PlannerAppProps) {
   const [monthKey, setMonthKey] = useState<string>(initialMonthKey);
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
+  const [visitedTabs, setVisitedTabs] = useState<NavTab[]>(["dashboard"]);
   const [snapshot, setSnapshot] = useState<PlannerSnapshot | null>(
     initialSnapshot
   );
@@ -237,6 +238,9 @@ export function PlannerApp({
         const savedTab = window.sessionStorage.getItem(ACTIVE_TAB_KEY) as NavTab | null;
         if (savedTab && VALID_NAV_TABS.includes(savedTab)) {
           setActiveTab(savedTab);
+          setVisitedTabs((prev) =>
+            prev.includes(savedTab) ? prev : [...prev, savedTab]
+          );
         }
       } catch {
         // Ignore storage errors
@@ -497,6 +501,9 @@ export function PlannerApp({
   }, [activeTab]);
 
   const switchTab = useCallback((nextTab: NavTab) => {
+    setVisitedTabs((prev) =>
+      prev.includes(nextTab) ? prev : [...prev, nextTab]
+    );
     setActiveTab(nextTab);
     setMobileMenuOpen(false);
     try {
@@ -505,7 +512,7 @@ export function PlannerApp({
       // Ignore storage errors
     }
     if (typeof window !== "undefined" && window.scrollY > 24) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     }
   }, []);
 
@@ -1289,397 +1296,439 @@ export function PlannerApp({
           className={`mx-auto max-w-6xl px-3 pt-4 sm:px-6 md:pb-12 md:pt-5 ${keyboardOpen ? "pb-6" : "pb-32"
             }`}
         >
-          <div key={activeTab} className="animate-tab-fade">
-            {activeTab === "dashboard" && (
-              <DashboardTab
-                snapshot={displaySnapshot}
-                summary={summary}
-                monthKey={monthKey}
-                heroSubtitle={prefs.heroSubtitle}
-                onNavigate={(t) => switchTab(t)}
-                onQuickAdd={(opts) => handleOpenQuickAdd(opts)}
-                onToggleBillPaid={async (cat: BudgetCategory, amount: number) => {
-                  const next = await toggleBillPaymentAction(
-                    snapshot,
-                    cat,
-                    monthKey,
-                    amount
-                  );
-                  setSnapshot(next);
-                }}
-                onOpenRecipe={(meal) => setActiveRecipe(meal)}
-                onToggleReminderDone={async (id) => {
-                  const next = await toggleReminderDoneAction(snapshot, id);
-                  setSnapshot(next);
-                }}
-              />
+          <div>
+            {visitedTabs.includes("dashboard") && (
+              <div
+                className={
+                  activeTab === "dashboard" ? "animate-tab-fade" : "hidden"
+                }
+              >
+                <DashboardTab
+                  snapshot={displaySnapshot}
+                  summary={summary}
+                  monthKey={monthKey}
+                  heroSubtitle={prefs.heroSubtitle}
+                  onNavigate={(t) => switchTab(t)}
+                  onQuickAdd={(opts) => handleOpenQuickAdd(opts)}
+                  onToggleBillPaid={async (cat: BudgetCategory, amount: number) => {
+                    const next = await toggleBillPaymentAction(
+                      snapshot,
+                      cat,
+                      monthKey,
+                      amount
+                    );
+                    setSnapshot(next);
+                  }}
+                  onOpenRecipe={(meal) => setActiveRecipe(meal)}
+                  onToggleReminderDone={async (id) => {
+                    const next = await toggleReminderDoneAction(snapshot, id);
+                    setSnapshot(next);
+                  }}
+                />
+              </div>
             )}
 
-            {activeTab === "assistant" && (
-              <AiAssistantTab
-                snapshot={snapshot}
-                summary={summary}
-                monthKey={monthKey}
-                onApproveAction={async (action: AiProposedAction) => {
-                  const current = snapshotRef.current ?? snapshot;
-                  const commit = (next: PlannerSnapshot) => {
-                    snapshotRef.current = next;
-                    setSnapshot(next);
-                  };
+            {visitedTabs.includes("assistant") && (
+              <div
+                className={
+                  activeTab === "assistant" ? "animate-tab-fade" : "hidden"
+                }
+              >
+                <AiAssistantTab
+                  snapshot={snapshot}
+                  summary={summary}
+                  monthKey={monthKey}
+                  onApproveAction={async (action: AiProposedAction) => {
+                    const current = snapshotRef.current ?? snapshot;
+                    const commit = (next: PlannerSnapshot) => {
+                      snapshotRef.current = next;
+                      setSnapshot(next);
+                    };
 
-                  if (action.kind === "update_category_budget") {
-                    commit(
-                      await updateCategoryBudgetAction(
-                        current,
-                        action.categoryId,
-                        action.newLimit,
-                        action.dueDay
-                      )
-                    );
-                    return;
-                  }
-                  if (action.kind === "add_category") {
-                    commit(
-                      await addCategoryAction(current, {
-                        name: action.name,
-                        group_type: action.groupType,
-                        monthly_limit: action.monthlyLimit,
-                        due_day: action.dueDay,
-                        icon:
-                          action.groupType === "fixed_bill"
-                            ? "home"
-                            : action.groupType === "sinking_fund"
-                              ? "wrench"
-                              : "wallet",
-                        color: "#2F4156",
-                      })
-                    );
-                    return;
-                  }
-                  if (action.kind === "add_transaction") {
-                    commit(
-                      await createTransactionAction(current, {
-                        type: action.txType,
-                        amount: action.amount,
-                        title: action.title,
-                        category_id: action.categoryId,
-                        transaction_date: action.transactionDate,
-                        notes: action.notes,
-                      })
-                    );
-                    return;
-                  }
-                  if (action.kind === "add_reminder") {
-                    commit(
-                      await createReminderAction(current, {
-                        title: action.title,
-                        reminder_date: action.reminderDate,
-                        reminder_time: action.reminderTime,
-                        category: action.category,
-                        notes: action.notes,
-                      })
-                    );
-                    return;
-                  }
-                  if (action.kind === "swap_meal") {
-                    const targetMeal = current.mealPlans.find(
-                      (m) =>
-                        m.plan_month === monthKey &&
-                        m.day_number === action.dayNumber &&
-                        m.slot === action.slot
-                    );
-                    const recipe = getAllRecipesCatalog().find(
-                      (r) => r.id === action.recipeId
-                    );
-                    if (targetMeal && recipe) {
+                    if (action.kind === "update_category_budget") {
                       commit(
-                        await swapMealRecipeAction(current, targetMeal.id, recipe)
-                      );
-                    }
-                    return;
-                  }
-                  if (action.kind === "add_gorengan_side") {
-                    const targetMeal = current.mealPlans.find(
-                      (m) =>
-                        m.plan_month === monthKey &&
-                        m.day_number === action.dayNumber &&
-                        m.slot === action.slot
-                    );
-                    const gorengan = getGorenganRecipesCatalog().find(
-                      (g) => g.id === action.recipeId
-                    );
-                    if (targetMeal && gorengan) {
-                      commit(
-                        await addGorenganToMealAction(
+                        await updateCategoryBudgetAction(
                           current,
-                          targetMeal.id,
-                          gorengan
+                          action.categoryId,
+                          action.newLimit,
+                          action.dueDay
+                        )
+                      );
+                      return;
+                    }
+                    if (action.kind === "add_category") {
+                      commit(
+                        await addCategoryAction(current, {
+                          name: action.name,
+                          group_type: action.groupType,
+                          monthly_limit: action.monthlyLimit,
+                          due_day: action.dueDay,
+                          icon:
+                            action.groupType === "fixed_bill"
+                              ? "home"
+                              : action.groupType === "sinking_fund"
+                                ? "wrench"
+                                : "wallet",
+                          color: "#2F4156",
+                        })
+                      );
+                      return;
+                    }
+                    if (action.kind === "add_transaction") {
+                      commit(
+                        await createTransactionAction(current, {
+                          type: action.txType,
+                          amount: action.amount,
+                          title: action.title,
+                          category_id: action.categoryId,
+                          transaction_date: action.transactionDate,
+                          notes: action.notes,
+                        })
+                      );
+                      return;
+                    }
+                    if (action.kind === "add_reminder") {
+                      commit(
+                        await createReminderAction(current, {
+                          title: action.title,
+                          reminder_date: action.reminderDate,
+                          reminder_time: action.reminderTime,
+                          category: action.category,
+                          notes: action.notes,
+                        })
+                      );
+                      return;
+                    }
+                    if (action.kind === "swap_meal") {
+                      const targetMeal = current.mealPlans.find(
+                        (m) =>
+                          m.plan_month === monthKey &&
+                          m.day_number === action.dayNumber &&
+                          m.slot === action.slot
+                      );
+                      const recipe = getAllRecipesCatalog().find(
+                        (r) => r.id === action.recipeId
+                      );
+                      if (targetMeal && recipe) {
+                        commit(
+                          await swapMealRecipeAction(current, targetMeal.id, recipe)
+                        );
+                      }
+                      return;
+                    }
+                    if (action.kind === "add_gorengan_side") {
+                      const targetMeal = current.mealPlans.find(
+                        (m) =>
+                          m.plan_month === monthKey &&
+                          m.day_number === action.dayNumber &&
+                          m.slot === action.slot
+                      );
+                      const gorengan = getGorenganRecipesCatalog().find(
+                        (g) => g.id === action.recipeId
+                      );
+                      if (targetMeal && gorengan) {
+                        commit(
+                          await addGorenganToMealAction(
+                            current,
+                            targetMeal.id,
+                            gorengan
+                          )
+                        );
+                      }
+                      return;
+                    }
+                    if (action.kind === "regenerate_meals") {
+                      const generated = generate30DayMealPlan(
+                        current.household.id,
+                        monthKey,
+                        action.seedOffset,
+                        { includeGorengan: true }
+                      );
+                      commit(
+                        await replaceMonthMealPlansAction(
+                          current,
+                          monthKey,
+                          generated
                         )
                       );
                     }
-                    return;
-                  }
-                  if (action.kind === "regenerate_meals") {
-                    const generated = generate30DayMealPlan(
-                      current.household.id,
-                      monthKey,
-                      action.seedOffset,
-                      { includeGorengan: true }
-                    );
-                    commit(
-                      await replaceMonthMealPlansAction(
-                        current,
-                        monthKey,
-                        generated
-                      )
-                    );
-                  }
-                }}
-              />
+                  }}
+                />
+              </div>
             )}
 
-            {activeTab === "reminders" && (
-              <RemindersTab
-                monthKey={monthKey}
-                reminders={snapshot.reminders ?? []}
-                onAddReminder={async (input) => {
-                  const next = await createReminderAction(snapshot, input);
-                  setSnapshot(next);
-                }}
-                onToggleDone={async (id) => {
-                  const next = await toggleReminderDoneAction(snapshot, id);
-                  setSnapshot(next);
-                }}
-                onDeleteReminder={async (id) => {
-                  const next = await deleteReminderAction(snapshot, id);
-                  setSnapshot(next);
-                }}
-              />
+            {visitedTabs.includes("reminders") && (
+              <div
+                className={
+                  activeTab === "reminders" ? "animate-tab-fade" : "hidden"
+                }
+              >
+                <RemindersTab
+                  monthKey={monthKey}
+                  reminders={snapshot.reminders ?? []}
+                  onAddReminder={async (input) => {
+                    const next = await createReminderAction(snapshot, input);
+                    setSnapshot(next);
+                  }}
+                  onToggleDone={async (id) => {
+                    const next = await toggleReminderDoneAction(snapshot, id);
+                    setSnapshot(next);
+                  }}
+                  onDeleteReminder={async (id) => {
+                    const next = await deleteReminderAction(snapshot, id);
+                    setSnapshot(next);
+                  }}
+                />
+              </div>
             )}
 
-            {activeTab === "budget" && (
-              <BudgetTab
-                snapshot={snapshot}
-                summary={summary}
-                monthKey={monthKey}
-                onQuickAdd={(opts) => handleOpenQuickAdd(opts)}
-                onUpdateCategoryBudget={async (
-                  catId,
-                  limit,
-                  dueDay,
-                  name,
-                  groupType
-                ) => {
-                  const next = await updateCategoryBudgetAction(
-                    snapshot,
+            {visitedTabs.includes("budget") && (
+              <div
+                className={
+                  activeTab === "budget" ? "animate-tab-fade" : "hidden"
+                }
+              >
+                <BudgetTab
+                  snapshot={snapshot}
+                  summary={summary}
+                  monthKey={monthKey}
+                  onQuickAdd={(opts) => handleOpenQuickAdd(opts)}
+                  onUpdateCategoryBudget={async (
                     catId,
                     limit,
                     dueDay,
                     name,
                     groupType
-                  );
-                  setSnapshot(next);
-                }}
-                onAddCategory={async (input: {
-                  name: string;
-                  group_type: CategoryGroupType;
-                  monthly_limit: number;
-                  due_day: number | null;
-                  icon: string;
-                  color: string;
-                }) => {
-                  const next = await addCategoryAction(snapshot, input);
-                  setSnapshot(next);
-                }}
-                onDeleteCategory={async (catId) => {
-                  const next = await deleteCategoryAction(snapshot, catId);
-                  setSnapshot(next);
-                }}
-                onDeleteTransaction={async (txId) => {
-                  const next = await deleteTransactionAction(snapshot, txId);
-                  setSnapshot(next);
-                }}
-                onToggleBillPaid={async (cat, amount) => {
-                  const next = await toggleBillPaymentAction(
-                    snapshot,
-                    cat,
-                    monthKey,
-                    amount
-                  );
-                  setSnapshot(next);
-                }}
-                onPayMultiMonthBill={async (input) => {
-                  const next = await payMultiMonthBillAction(snapshot, input);
-                  setSnapshot(next);
-                }}
-                onCreateAccount={async (input: {
-                  name: string;
-                  account_type: AccountType;
-                  account_number?: string | null;
-                  balance: number;
-                  is_primary?: boolean;
-                  color?: string;
-                  notes?: string | null;
-                }) => {
-                  const next = await createAccountAction(snapshot, input);
-                  setSnapshot(next);
-                }}
-                onUpdateAccount={async (accountId, updates) => {
-                  const next = await updateAccountAction(
-                    snapshot,
-                    accountId,
-                    updates
-                  );
-                  setSnapshot(next);
-                }}
-                onDeleteAccount={async (accountId) => {
-                  const next = await deleteAccountAction(snapshot, accountId);
-                  setSnapshot(next);
-                }}
-              />
+                  ) => {
+                    const next = await updateCategoryBudgetAction(
+                      snapshot,
+                      catId,
+                      limit,
+                      dueDay,
+                      name,
+                      groupType
+                    );
+                    setSnapshot(next);
+                  }}
+                  onAddCategory={async (input: {
+                    name: string;
+                    group_type: CategoryGroupType;
+                    monthly_limit: number;
+                    due_day: number | null;
+                    icon: string;
+                    color: string;
+                  }) => {
+                    const next = await addCategoryAction(snapshot, input);
+                    setSnapshot(next);
+                  }}
+                  onDeleteCategory={async (catId) => {
+                    const next = await deleteCategoryAction(snapshot, catId);
+                    setSnapshot(next);
+                  }}
+                  onDeleteTransaction={async (txId) => {
+                    const next = await deleteTransactionAction(snapshot, txId);
+                    setSnapshot(next);
+                  }}
+                  onToggleBillPaid={async (cat, amount) => {
+                    const next = await toggleBillPaymentAction(
+                      snapshot,
+                      cat,
+                      monthKey,
+                      amount
+                    );
+                    setSnapshot(next);
+                  }}
+                  onPayMultiMonthBill={async (input) => {
+                    const next = await payMultiMonthBillAction(snapshot, input);
+                    setSnapshot(next);
+                  }}
+                  onCreateAccount={async (input: {
+                    name: string;
+                    account_type: AccountType;
+                    account_number?: string | null;
+                    balance: number;
+                    is_primary?: boolean;
+                    color?: string;
+                    notes?: string | null;
+                  }) => {
+                    const next = await createAccountAction(snapshot, input);
+                    setSnapshot(next);
+                  }}
+                  onUpdateAccount={async (accountId, updates) => {
+                    const next = await updateAccountAction(
+                      snapshot,
+                      accountId,
+                      updates
+                    );
+                    setSnapshot(next);
+                  }}
+                  onDeleteAccount={async (accountId) => {
+                    const next = await deleteAccountAction(snapshot, accountId);
+                    setSnapshot(next);
+                  }}
+                />
+              </div>
             )}
 
-            {activeTab === "meals" && (
-              <MealPlannerTab
-                monthKey={monthKey}
-                householdId={snapshot.household.id}
-                meals={monthMeals}
-                onRegenerate30Days={async ({
-                  seedOffset,
-                  preferenceNote,
-                  useGemini,
-                  includeGorengan,
-                }) => {
-                  const res = await fetch("/api/meals/generate", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      householdId: snapshot.household.id,
-                      planMonth: monthKey,
-                      seedOffset,
-                      preferenceNote,
-                      useGemini,
-                      includeGorengan,
-                    }),
-                  });
-                  const json = await res.json();
-                  if (!res.ok || !Array.isArray(json.meals)) {
-                    return "Gagal menyusun ulang menu 30 hari.";
-                  }
-                  const next = await replaceMonthMealPlansAction(
-                    snapshot,
-                    monthKey,
-                    json.meals
-                  );
-                  setSnapshot(next);
-                  return json.source === "gemini"
-                    ? "Menu 30 hari berhasil disusun ulang dengan Gemini AI!"
-                    : "Menu 30 hari berhasil diperbarui dengan kombinasi resep tukang sayur!";
-                }}
-                onSwapRecipe={async (mealId: string, recipe: RecipeTemplate) => {
-                  const next = await swapMealRecipeAction(
-                    snapshot,
-                    mealId,
-                    recipe
-                  );
-                  setSnapshot(next);
-                }}
-                onAddGorengan={async (
-                  mealId: string,
-                  gorengan: RecipeTemplate
-                ) => {
-                  const next = await addGorenganToMealAction(
-                    snapshot,
-                    mealId,
-                    gorengan
-                  );
-                  setSnapshot(next);
-                }}
-                onToggleCooked={async (mealId: string) => {
-                  const next = await toggleMealCookedAction(snapshot, mealId);
-                  setSnapshot(next);
-                }}
-                onOpenRecipe={(meal) => setActiveRecipe(meal)}
-              />
+            {visitedTabs.includes("meals") && (
+              <div
+                className={
+                  activeTab === "meals" ? "animate-tab-fade" : "hidden"
+                }
+              >
+                <MealPlannerTab
+                  monthKey={monthKey}
+                  householdId={snapshot.household.id}
+                  meals={monthMeals}
+                  onRegenerate30Days={async ({
+                    seedOffset,
+                    preferenceNote,
+                    useGemini,
+                    includeGorengan,
+                  }) => {
+                    const res = await fetch("/api/meals/generate", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        householdId: snapshot.household.id,
+                        planMonth: monthKey,
+                        seedOffset,
+                        preferenceNote,
+                        useGemini,
+                        includeGorengan,
+                      }),
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !Array.isArray(json.meals)) {
+                      return "Gagal menyusun ulang menu 30 hari.";
+                    }
+                    const next = await replaceMonthMealPlansAction(
+                      snapshot,
+                      monthKey,
+                      json.meals
+                    );
+                    setSnapshot(next);
+                    return json.source === "gemini"
+                      ? "Menu 30 hari berhasil disusun ulang dengan Gemini AI!"
+                      : "Menu 30 hari berhasil diperbarui dengan kombinasi resep tukang sayur!";
+                  }}
+                  onSwapRecipe={async (mealId: string, recipe: RecipeTemplate) => {
+                    const next = await swapMealRecipeAction(
+                      snapshot,
+                      mealId,
+                      recipe
+                    );
+                    setSnapshot(next);
+                  }}
+                  onAddGorengan={async (
+                    mealId: string,
+                    gorengan: RecipeTemplate
+                  ) => {
+                    const next = await addGorenganToMealAction(
+                      snapshot,
+                      mealId,
+                      gorengan
+                    );
+                    setSnapshot(next);
+                  }}
+                  onToggleCooked={async (mealId: string) => {
+                    const next = await toggleMealCookedAction(snapshot, mealId);
+                    setSnapshot(next);
+                  }}
+                  onOpenRecipe={(meal) => setActiveRecipe(meal)}
+                />
+              </div>
             )}
 
-            {activeTab === "grocery" && (
-              <GroceryTab
-                meals={monthMeals}
-                groceryChecks={snapshot.groceryChecks}
-                onToggleCheck={async (cycleKey, itemKey) => {
-                  const next = await toggleGroceryCheckAction(
-                    snapshot,
-                    monthKey,
-                    cycleKey,
-                    itemKey
-                  );
-                  setSnapshot(next);
-                }}
-                onLogGroceryExpense={(estTotal, label) => {
-                  const sayurCat = snapshot.categories.find((c) =>
-                    c.name.toLowerCase().includes("sayur")
-                  );
-                  handleOpenQuickAdd({
-                    type: "expense",
-                    categoryId: sayurCat?.id ?? snapshot.categories[0]?.id ?? null,
-                    amount: estTotal,
-                    title: `Belanja Tukang Sayur (${label})`,
-                  });
-                }}
-              />
+            {visitedTabs.includes("grocery") && (
+              <div
+                className={
+                  activeTab === "grocery" ? "animate-tab-fade" : "hidden"
+                }
+              >
+                <GroceryTab
+                  meals={monthMeals}
+                  groceryChecks={snapshot.groceryChecks}
+                  onToggleCheck={async (cycleKey, itemKey) => {
+                    const next = await toggleGroceryCheckAction(
+                      snapshot,
+                      monthKey,
+                      cycleKey,
+                      itemKey
+                    );
+                    setSnapshot(next);
+                  }}
+                  onLogGroceryExpense={(estTotal, label) => {
+                    const sayurCat = snapshot.categories.find((c) =>
+                      c.name.toLowerCase().includes("sayur")
+                    );
+                    handleOpenQuickAdd({
+                      type: "expense",
+                      categoryId: sayurCat?.id ?? snapshot.categories[0]?.id ?? null,
+                      amount: estTotal,
+                      title: `Belanja Tukang Sayur (${label})`,
+                    });
+                  }}
+                />
+              </div>
             )}
 
-            {activeTab === "settings" && (
-              <SettingsTab
-                prefs={prefs}
-                onUpdatePrefs={updateSitePrefs}
-                onResetPrefs={resetSitePrefs}
-                accounts={snapshot.accounts ?? []}
-                ingredientCatalog={ingredientCatalog}
-                ingredientSettings={ingredientSettings}
-                onSaveIngredientItem={handleSaveIngredientItem}
-                onQuickUpdateIngredientPrice={handleQuickUpdateIngredientPrice}
-                onDeleteIngredientItem={handleDeleteIngredientItem}
-                onResetIngredientSettings={handleResetIngredientSettings}
-                snapshot={snapshot}
-                onMembersChanged={(members: MemberProfile[]) => {
-                  const updatedCurrentUser =
-                    members.find((m) => m.id === snapshot.currentUser.id) ??
-                    snapshot.currentUser;
-                  const next = {
-                    ...snapshot,
-                    members,
-                    currentUser: updatedCurrentUser,
-                  };
-                  setSnapshot(next);
-                  if (snapshot.mode === "demo") saveDemoSnapshot(next);
-                }}
-                onCreateAccount={async (input: {
-                  name: string;
-                  account_type: AccountType;
-                  account_number?: string | null;
-                  balance: number;
-                  is_primary?: boolean;
-                  color?: string;
-                  notes?: string | null;
-                }) => {
-                  const next = await createAccountAction(snapshot, input);
-                  setSnapshot(next);
-                }}
-                onUpdateAccount={async (accountId, updates) => {
-                  const next = await updateAccountAction(
-                    snapshot,
-                    accountId,
-                    updates
-                  );
-                  setSnapshot(next);
-                }}
-                onDeleteAccount={async (accountId) => {
-                  const next = await deleteAccountAction(snapshot, accountId);
-                  setSnapshot(next);
-                }}
-              />
+            {visitedTabs.includes("settings") && (
+              <div
+                className={
+                  activeTab === "settings" ? "animate-tab-fade" : "hidden"
+                }
+              >
+                <SettingsTab
+                  prefs={prefs}
+                  onUpdatePrefs={updateSitePrefs}
+                  onResetPrefs={resetSitePrefs}
+                  accounts={snapshot.accounts ?? []}
+                  ingredientCatalog={ingredientCatalog}
+                  ingredientSettings={ingredientSettings}
+                  onSaveIngredientItem={handleSaveIngredientItem}
+                  onQuickUpdateIngredientPrice={handleQuickUpdateIngredientPrice}
+                  onDeleteIngredientItem={handleDeleteIngredientItem}
+                  onResetIngredientSettings={handleResetIngredientSettings}
+                  snapshot={snapshot}
+                  onMembersChanged={(members: MemberProfile[]) => {
+                    const updatedCurrentUser =
+                      members.find((m) => m.id === snapshot.currentUser.id) ??
+                      snapshot.currentUser;
+                    const next = {
+                      ...snapshot,
+                      members,
+                      currentUser: updatedCurrentUser,
+                    };
+                    setSnapshot(next);
+                    if (snapshot.mode === "demo") saveDemoSnapshot(next);
+                  }}
+                  onCreateAccount={async (input: {
+                    name: string;
+                    account_type: AccountType;
+                    account_number?: string | null;
+                    balance: number;
+                    is_primary?: boolean;
+                    color?: string;
+                    notes?: string | null;
+                  }) => {
+                    const next = await createAccountAction(snapshot, input);
+                    setSnapshot(next);
+                  }}
+                  onUpdateAccount={async (accountId, updates) => {
+                    const next = await updateAccountAction(
+                      snapshot,
+                      accountId,
+                      updates
+                    );
+                    setSnapshot(next);
+                  }}
+                  onDeleteAccount={async (accountId) => {
+                    const next = await deleteAccountAction(snapshot, accountId);
+                    setSnapshot(next);
+                  }}
+                />
+              </div>
             )}
           </div>
         </main>

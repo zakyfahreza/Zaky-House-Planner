@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   BellRing,
   Bot,
@@ -110,6 +110,185 @@ function formatRecordingTimer(seconds: number): string {
   const s = seconds % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
+
+interface ChatMessageListProps {
+  messages: AiChatMessage[];
+  busyActionId: string | null;
+  speakingMsgId: string | null;
+  loadingTtsMsgId: string | null;
+  onToggleSpeak: (msgId: string, text: string) => void;
+  onApprove: (msgId: string, action: AiProposedAction) => void;
+  onReject: (msgId: string, actionId: string) => void;
+  onApproveAll: (msg: AiChatMessage) => void;
+}
+
+const ChatMessageList = memo(function ChatMessageList({
+  messages,
+  busyActionId,
+  speakingMsgId,
+  loadingTtsMsgId,
+  onToggleSpeak,
+  onApprove,
+  onReject,
+  onApproveAll,
+}: ChatMessageListProps) {
+  return (
+    <>
+      {messages.map((msg) => {
+        if (msg.role === "user") {
+          return (
+            <div key={msg.id} className="flex justify-end">
+              <div className="max-w-[84%] rounded-[20px] rounded-tr-sm bg-gradient-to-br from-[var(--theme-primary)] to-[var(--theme-dark)] px-4 py-2.5 text-[13px] leading-relaxed text-white shadow-xs sm:max-w-[75%] sm:text-sm">
+                {msg.content}
+              </div>
+            </div>
+          );
+        }
+
+        const pendingCount = (msg.actions ?? []).filter(
+          (a) => msg.actionStatuses?.[a.id] === "pending"
+        ).length;
+
+        return (
+          <div key={msg.id} className="flex items-start gap-2 sm:gap-2.5">
+            <span className="mt-1 hidden h-7 w-7 shrink-0 aspect-square items-center justify-center rounded-full bg-[var(--theme-soft)] text-[var(--theme-primary)] shadow-2xs sm:flex">
+              <Bot className="h-3.5 w-3.5" />
+            </span>
+
+            <div className="w-full max-w-2xl space-y-2.5 rounded-[20px] rounded-tl-sm border border-white/90 bg-white/92 p-3.5 shadow-2xs sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--theme-border)]/60 pb-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--theme-primary)]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Asisten Rumah Zaky
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onToggleSpeak(msg.id, msg.content)}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                      speakingMsgId === msg.id || loadingTtsMsgId === msg.id
+                        ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white"
+                        : "border-[var(--theme-border)] bg-[var(--theme-surface-muted)] text-[var(--theme-muted)] hover:text-[var(--theme-ink)]"
+                    }`}
+                    title="Bacakan dengan suara pria"
+                  >
+                    {loadingTtsMsgId === msg.id ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin" /> Memuat...
+                      </>
+                    ) : speakingMsgId === msg.id ? (
+                      <>
+                        <VolumeX className="h-3 w-3" /> Stop
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3 w-3" /> Dengar
+                      </>
+                    )}
+                  </button>
+                  {msg.source && (
+                    <span className="rounded-full bg-[var(--theme-soft)]/75 px-2 py-0.5 text-[10px] font-semibold text-[var(--theme-soft-text)]">
+                      {msg.source === "gemini" ? "Gemini AI" : "Smart Advisor"}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <p className="whitespace-pre-line text-[13px] leading-relaxed text-[var(--theme-ink)] sm:text-sm">
+                {msg.content}
+              </p>
+
+              {msg.actions && msg.actions.length > 0 && (
+                <div className="space-y-2 border-t border-[var(--theme-border)]/70 pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-handwriting text-xs text-[var(--theme-primary)]">
+                      Usulan perubahan ({msg.actions.length}) — butuh
+                      persetujuan Anda:
+                    </span>
+                    {pendingCount > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => onApproveAll(msg)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-primary)] px-2.5 py-1 text-[10px] font-bold text-white"
+                      >
+                        <CheckCheck className="h-3 w-3" />
+                        Setujui semua
+                      </button>
+                    )}
+                  </div>
+
+                  {msg.actions.map((act) => {
+                    const status = msg.actionStatuses?.[act.id] ?? "pending";
+                    const isBusy = busyActionId === act.id;
+
+                    return (
+                      <div
+                        key={act.id}
+                        className="flex flex-col gap-2.5 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)]/75 p-3 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-soft)] text-[var(--theme-primary)]">
+                            {getActionIcon(act.kind)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold leading-snug text-[var(--theme-ink)]">
+                              {act.label}
+                            </p>
+                            <p className="mt-0.5 text-[11px] leading-snug text-[var(--theme-muted)]">
+                              {act.description}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {status === "pending" && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => onApprove(msg.id, act)}
+                                className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-primary)] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--theme-primary-hover)] disabled:opacity-60"
+                              >
+                                <Check className="h-3 w-3" />
+                                {isBusy
+                                  ? "Menerapkan..."
+                                  : "Setujui & Terapkan"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => onReject(msg.id, act.id)}
+                                className="inline-flex items-center gap-1 rounded-full border border-[var(--theme-border)] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[var(--theme-muted)] hover:text-[var(--theme-ink)]"
+                              >
+                                <X className="h-3 w-3" />
+                                Tolak
+                              </button>
+                            </>
+                          )}
+                          {status === "approved" && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-soft)] px-3 py-1 text-[11px] font-bold text-[var(--theme-soft-text)]">
+                              <Check className="h-3 w-3" />
+                              Diterapkan
+                            </span>
+                          )}
+                          {status === "rejected" && (
+                            <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[var(--theme-muted)]">
+                              Diabaikan
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+});
 
 export function AiAssistantTab({
   snapshot,
@@ -639,6 +818,31 @@ export function AiAssistantTab({
     }
   }
 
+  const handleToggleSpeakStable = useCallback(
+    (msgId: string, text: string) => {
+      void toggleSpeakReply(msgId, text);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [speakingMsgId, loadingTtsMsgId]
+  );
+
+  const handleApproveStable = useCallback(
+    (msgId: string, action: AiProposedAction) => {
+      void handleApprove(msgId, action);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const handleRejectStable = useCallback((msgId: string, actionId: string) => {
+    handleReject(msgId, actionId);
+  }, []);
+
+  const handleApproveAllStable = useCallback((msg: AiChatMessage) => {
+    void handleApproveAll(msg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const hasText = input.trim().length > 0;
 
   return (
@@ -736,160 +940,16 @@ export function AiAssistantTab({
 
         {/* Daftar Pesan Scrollable */}
         <div className="relative z-10 flex-1 space-y-3.5 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5">
-          {messages.map((msg) => {
-            if (msg.role === "user") {
-              return (
-                <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[84%] rounded-[20px] rounded-tr-sm bg-gradient-to-br from-[var(--theme-primary)] to-[var(--theme-dark)] px-4 py-2.5 text-[13px] leading-relaxed text-white shadow-xs sm:max-w-[75%] sm:text-sm">
-                    {msg.content}
-                  </div>
-                </div>
-              );
-            }
-
-            const pendingCount = (msg.actions ?? []).filter(
-              (a) => msg.actionStatuses?.[a.id] === "pending"
-            ).length;
-
-            return (
-              <div key={msg.id} className="flex items-start gap-2 sm:gap-2.5">
-                <span className="mt-1 hidden h-7 w-7 shrink-0 aspect-square items-center justify-center rounded-full bg-[var(--theme-soft)] text-[var(--theme-primary)] shadow-2xs sm:flex">
-                  <Bot className="h-3.5 w-3.5" />
-                </span>
-
-                <div className="w-full max-w-2xl space-y-2.5 rounded-[20px] rounded-tl-sm border border-white/90 bg-white/92 p-3.5 shadow-2xs backdrop-blur-xs sm:p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--theme-border)]/60 pb-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--theme-primary)]">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Asisten Rumah Zaky
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleSpeakReply(msg.id, msg.content)}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
-                          speakingMsgId === msg.id || loadingTtsMsgId === msg.id
-                            ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white"
-                            : "border-[var(--theme-border)] bg-[var(--theme-surface-muted)] text-[var(--theme-muted)] hover:text-[var(--theme-ink)]"
-                        }`}
-                        title="Bacakan dengan suara pria"
-                      >
-                        {loadingTtsMsgId === msg.id ? (
-                          <>
-                            <Loader2 className="h-3 w-3 animate-spin" /> Memuat...
-                          </>
-                        ) : speakingMsgId === msg.id ? (
-                          <>
-                            <VolumeX className="h-3 w-3" /> Stop
-                          </>
-                        ) : (
-                          <>
-                            <Volume2 className="h-3 w-3" /> Dengar
-                          </>
-                        )}
-                      </button>
-                      {msg.source && (
-                        <span className="rounded-full bg-[var(--theme-soft)]/75 px-2 py-0.5 text-[10px] font-semibold text-[var(--theme-soft-text)]">
-                          {msg.source === "gemini" ? "Gemini AI" : "Smart Advisor"}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <p className="whitespace-pre-line text-[13px] leading-relaxed text-[var(--theme-ink)] sm:text-sm">
-                    {msg.content}
-                  </p>
-
-                  {/* Kartu Persetujuan Rekomendasi */}
-                  {msg.actions && msg.actions.length > 0 && (
-                    <div className="space-y-2 border-t border-[var(--theme-border)]/70 pt-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-handwriting text-xs text-[var(--theme-primary)]">
-                          Usulan perubahan ({msg.actions.length}) — butuh
-                          persetujuan Anda:
-                        </span>
-                        {pendingCount > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleApproveAll(msg)}
-                            className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-primary)] px-2.5 py-1 text-[10px] font-bold text-white"
-                          >
-                            <CheckCheck className="h-3 w-3" />
-                            Setujui semua
-                          </button>
-                        )}
-                      </div>
-
-                      {msg.actions.map((act) => {
-                        const status =
-                          msg.actionStatuses?.[act.id] ?? "pending";
-                        const isBusy = busyActionId === act.id;
-
-                        return (
-                          <div
-                            key={act.id}
-                            className="flex flex-col gap-2.5 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)]/75 p-3 sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div className="flex items-start gap-2.5">
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-soft)] text-[var(--theme-primary)]">
-                                {getActionIcon(act.kind)}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold leading-snug text-[var(--theme-ink)]">
-                                  {act.label}
-                                </p>
-                                <p className="mt-0.5 text-[11px] leading-snug text-[var(--theme-muted)]">
-                                  {act.description}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              {status === "pending" && (
-                                <>
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    onClick={() => handleApprove(msg.id, act)}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-primary)] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--theme-primary-hover)] disabled:opacity-60"
-                                  >
-                                    <Check className="h-3 w-3" />
-                                    {isBusy
-                                      ? "Menerapkan..."
-                                      : "Setujui & Terapkan"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    onClick={() => handleReject(msg.id, act.id)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-[var(--theme-border)] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[var(--theme-muted)] hover:text-[var(--theme-ink)]"
-                                  >
-                                    <X className="h-3 w-3" />
-                                    Tolak
-                                  </button>
-                                </>
-                              )}
-                              {status === "approved" && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-soft)] px-3 py-1 text-[11px] font-bold text-[var(--theme-soft-text)]">
-                                  <Check className="h-3 w-3" />
-                                  Diterapkan
-                                </span>
-                              )}
-                              {status === "rejected" && (
-                                <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[var(--theme-muted)]">
-                                  Diabaikan
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          <ChatMessageList
+            messages={messages}
+            busyActionId={busyActionId}
+            speakingMsgId={speakingMsgId}
+            loadingTtsMsgId={loadingTtsMsgId}
+            onToggleSpeak={handleToggleSpeakStable}
+            onApprove={handleApproveStable}
+            onReject={handleRejectStable}
+            onApproveAll={handleApproveAllStable}
+          />
 
           {sending && (
             <div className="flex items-start gap-2.5">
@@ -988,11 +1048,23 @@ export function AiAssistantTab({
                   }
                 }}
                 onChange={(e) => {
-                  setInput(e.target.value);
+                  const val = e.target.value;
+                  setInput(val);
                   if (voiceError) setVoiceError(null);
-                  const el = e.currentTarget;
-                  el.style.height = "auto";
-                  el.style.height = `${Math.min(el.scrollHeight, 136)}px`;
+                  const ta = textareaRef.current;
+                  if (!ta) return;
+                  if (val.length > 28 || val.includes("\n") || ta.scrollHeight > 48) {
+                    window.requestAnimationFrame(() => {
+                      if (!textareaRef.current) return;
+                      textareaRef.current.style.height = "auto";
+                      textareaRef.current.style.height = `${Math.min(
+                        textareaRef.current.scrollHeight,
+                        136
+                      )}px`;
+                    });
+                  } else if (ta.style.height) {
+                    ta.style.height = "";
+                  }
                 }}
                 placeholder="Ketik pesan atau tahan mikrofon..."
                 className="min-h-[44px] max-h-[136px] min-w-0 flex-1 resize-none overflow-y-auto break-words rounded-[22px] border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] px-4 py-2.5 text-sm leading-relaxed text-[var(--theme-ink)] outline-none transition placeholder:text-[var(--theme-muted)]/80 focus:border-[var(--theme-primary)] focus:bg-white"
