@@ -46,7 +46,7 @@ class MainActivity : Activity() {
   companion object {
     private const val PREFS_NAME = "planner_prefs"
     private const val KEY_SERVER_URL = "server_url"
-    private const val DEFAULT_LOCAL_URL = "http://192.168.1.17:3001"
+    private const val DEFAULT_PRODUCTION_URL = "https://zaky-house-planner.vercel.app"
     private const val REQ_AUDIO_PERM = 2001
   }
 
@@ -94,12 +94,21 @@ class MainActivity : Activity() {
     rootContainer.addView(setupOverlay)
     setContentView(rootContainer)
 
-    val savedUrl = getSavedUrl()
-    if (savedUrl.isNullOrBlank()) {
-      showSetupScreen("Masukkan alamat website Vercel Anda atau Wi-Fi lokal komputer.")
-    } else {
-      loadAppUrl(savedUrl)
+    val savedUrl = getSavedUrl()?.takeIf { it.isNotBlank() } ?: DEFAULT_PRODUCTION_URL
+    if (getSavedUrl().isNullOrBlank()) {
+      saveUrl(DEFAULT_PRODUCTION_URL)
     }
+    loadAppUrl(savedUrl)
+  }
+
+  override fun onPause() {
+    super.onPause()
+    CookieManager.getInstance().flush()
+  }
+
+  override fun onStop() {
+    super.onStop()
+    CookieManager.getInstance().flush()
   }
 
   @SuppressLint("SetJavaScriptEnabled")
@@ -116,13 +125,14 @@ class MainActivity : Activity() {
       useWideViewPort = true
       loadWithOverviewMode = true
       mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-      userAgentString = "$userAgentString PlannerRumahTanggaAndroid/1.0"
+      userAgentString = "$userAgentString PlannerRumahTanggaAndroid/1.1"
     }
 
     wv.webViewClient = object : WebViewClient() {
       override fun onPageFinished(view: WebView?, url: String?) {
         super.onPageFinished(view, url)
         progressBar.visibility = View.GONE
+        CookieManager.getInstance().flush()
       }
 
       override fun shouldOverrideUrlLoading(
@@ -131,6 +141,15 @@ class MainActivity : Activity() {
       ): Boolean {
         val targetUri = request?.url ?: return false
         val scheme = targetUri.scheme ?: return false
+        val host = targetUri.host?.lowercase() ?: ""
+        if (host == "wa.me" || host == "api.whatsapp.com") {
+          return try {
+            startActivity(Intent(Intent.ACTION_VIEW, targetUri))
+            true
+          } catch (_: Exception) {
+            false
+          }
+        }
         if (scheme == "http" || scheme == "https") {
           return false
         }
@@ -150,7 +169,7 @@ class MainActivity : Activity() {
         if (request?.isForMainFrame == true) {
           progressBar.visibility = View.GONE
           showSetupScreen(
-            "Tidak dapat terhubung ke server (${error?.description ?: "jaringan tidak terjangkau"}). Periksa alamat URL atau koneksi Wi-Fi / internet Anda."
+            "Tidak dapat terhubung ke server (${error?.description ?: "periksa koneksi internet Anda"}). Ketuk Coba Lagi atau ubah alamat server."
           )
         }
       }
@@ -203,7 +222,7 @@ class MainActivity : Activity() {
           setMimeType(mimetype)
           addRequestHeader("User-Agent", userAgent)
           setTitle(fileName)
-          setDescription("Mengunduh file dari Planner Rumah Tangga")
+          setDescription("Mengunduh file dari Rumah Zaky Planner")
           setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
           setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
         }
@@ -278,6 +297,7 @@ class MainActivity : Activity() {
       )
       setBackgroundColor(Color.parseColor("#F7F6F1"))
       isFillViewport = true
+      visibility = View.GONE
     }
 
     val wrapper = LinearLayout(this).apply {
@@ -303,14 +323,14 @@ class MainActivity : Activity() {
     }
 
     val title = TextView(this).apply {
-      text = "Planner Rumah Tangga"
+      text = "Rumah Zaky Planner"
       textSize = 22f
       setTypeface(Typeface.SERIF, Typeface.BOLD)
       setTextColor(Color.parseColor("#1E2822"))
     }
 
     statusHintText = TextView(this).apply {
-      text = "Masukkan alamat website Vercel Anda atau Wi-Fi lokal komputer."
+      text = "Terhubung ke server utama Rumah Zaky Planner."
       textSize = 13f
       setTextColor(Color.parseColor("#5D6A62"))
       setPadding(0, px(6), 0, px(16))
@@ -325,8 +345,8 @@ class MainActivity : Activity() {
     urlInput = EditText(this).apply {
       background = inputBg
       setPadding(px(14), px(12), px(14), px(12))
-      hint = "https://aplikasi-anda.vercel.app"
-      setText(getSavedUrl() ?: DEFAULT_LOCAL_URL)
+      hint = DEFAULT_PRODUCTION_URL
+      setText(getSavedUrl() ?: DEFAULT_PRODUCTION_URL)
       textSize = 14f
       setTextColor(Color.parseColor("#1E2822"))
       isSingleLine = true
@@ -355,7 +375,7 @@ class MainActivity : Activity() {
         if (normalized == null) {
           Toast.makeText(
             this@MainActivity,
-            "Masukkan alamat URL yang valid (misal https://...vercel.app)",
+            "Masukkan alamat URL yang valid (misal https://zaky-house-planner.vercel.app)",
             Toast.LENGTH_SHORT
           ).show()
           return@setOnClickListener
@@ -370,8 +390,8 @@ class MainActivity : Activity() {
       cornerRadius = px(99).toFloat()
     }
 
-    val localPresetBtn = Button(this).apply {
-      text = "Pakai Wi-Fi Lokal ($DEFAULT_LOCAL_URL)"
+    val prodPresetBtn = Button(this).apply {
+      text = "Pakai Server Utama (Vercel)"
       background = softBtnBg
       setTextColor(Color.parseColor("#284B38"))
       isAllCaps = false
@@ -384,9 +404,9 @@ class MainActivity : Activity() {
       lp.topMargin = px(10)
       layoutParams = lp
       setOnClickListener {
-        urlInput.setText(DEFAULT_LOCAL_URL)
-        saveUrl(DEFAULT_LOCAL_URL)
-        loadAppUrl(DEFAULT_LOCAL_URL)
+        urlInput.setText(DEFAULT_PRODUCTION_URL)
+        saveUrl(DEFAULT_PRODUCTION_URL)
+        loadAppUrl(DEFAULT_PRODUCTION_URL)
       }
     }
 
@@ -394,7 +414,7 @@ class MainActivity : Activity() {
     card.addView(statusHintText)
     card.addView(urlInput)
     card.addView(openBtn)
-    card.addView(localPresetBtn)
+    card.addView(prodPresetBtn)
     wrapper.addView(card)
     scroll.addView(wrapper)
     return scroll
@@ -427,7 +447,7 @@ class MainActivity : Activity() {
 
   private fun showSetupScreen(hint: String) {
     statusHintText.text = hint
-    urlInput.setText(getSavedUrl() ?: DEFAULT_LOCAL_URL)
+    urlInput.setText(getSavedUrl() ?: DEFAULT_PRODUCTION_URL)
     setupOverlay.visibility = View.VISIBLE
   }
 
@@ -447,11 +467,11 @@ class MainActivity : Activity() {
       return
     }
     AlertDialog.Builder(this)
-      .setTitle("Planner Rumah Tangga")
+      .setTitle("Rumah Zaky Planner")
       .setMessage("Pilih tindakan yang diinginkan:")
       .setPositiveButton("Keluar") { _, _ -> finish() }
       .setNeutralButton("Ganti Server") { _, _ ->
-        showSetupScreen("Ubah alamat Vercel atau Wi-Fi lokal Anda:")
+        showSetupScreen("Ubah alamat server website Anda:")
       }
       .setNegativeButton("Batal", null)
       .show()

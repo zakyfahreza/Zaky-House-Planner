@@ -404,7 +404,7 @@ export function SettingsTab({
                     Download Aplikasi Android (.apk)
                   </p>
                   <p className="truncate text-xs text-[var(--theme-muted)]">
-                    Install langsung ke HP Android • Versi 1.0 (~1.8 MB)
+                    Install langsung ke HP Android • Versi 1.1 (~1.8 MB)
                   </p>
                 </div>
               </div>
@@ -873,8 +873,8 @@ export function SettingsTab({
                         </span>
                       </h3>
                       <p className="text-xs text-[var(--theme-muted)]">
-                        Versi 1.0 • Signed APK (~1.8 MB) • Mendukung mikrofon AI
-                        &amp; simpan poster PNG
+                        Versi 1.1 • Signed APK (~1.8 MB) • Otomatis terhubung ke
+                        server live, dukung mikrofon AI &amp; simpan poster PNG
                       </p>
                     </div>
                   </div>
@@ -928,10 +928,10 @@ export function SettingsTab({
                     </button>
                   </div>
                   <p className="text-[11px] leading-relaxed text-[var(--theme-muted)]">
-                    Masukkan alamat di atas (atau domain Vercel Anda setelah
-                    deploy) saat pertama kali membuka aplikasi di HP. Jika ingin
-                    mengganti server nanti, cukup tekan tombol <strong>Back</strong>{" "}
-                    di beranda aplikasi lalu pilih <strong>Ganti Server</strong>.
+                    Aplikasi Android versi 1.1 ini sudah{" "}
+                    <strong>otomatis terhubung ke server live Anda</strong> saat
+                    pertama kali dibuka (tanpa perlu mengetik alamat lagi), dan
+                    sesi login akan tersimpan otomatis.
                   </p>
                 </div>
 
@@ -948,9 +948,9 @@ export function SettingsTab({
                       sumber browser jika diminta sistem Android.
                     </li>
                     <li>
-                      3. Pilih <strong>Install</strong>, buka aplikasi{" "}
-                      <strong>Planner Rumah Tangga</strong>, lalu hubungkan ke
-                      alamat Wi-Fi lokal atau domain Vercel Anda.
+                      3. Pilih <strong>Install</strong>, lalu buka aplikasi{" "}
+                      <strong>Rumah Zaky Planner</strong> dan login dengan akun
+                      Anda.
                     </li>
                   </ol>
                 </div>
