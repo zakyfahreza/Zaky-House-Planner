@@ -17,6 +17,8 @@ import {
   ChevronRight,
   LayoutDashboard,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Settings,
@@ -109,6 +111,7 @@ type NavTab =
   | "settings";
 
 const SITE_PREFS_KEY = "zaky_planner_site_prefs_v1";
+const SIDEBAR_COLLAPSED_KEY = "zaky_planner_sidebar_collapsed_v1";
 
 interface PlannerAppProps {
   initialMonthKey: string;
@@ -135,6 +138,7 @@ export function PlannerApp({
   const [ingredientSettings, setIngredientSettings] =
     useState<IngredientPriceSettings>(EMPTY_INGREDIENT_SETTINGS);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   const mobileTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -172,6 +176,13 @@ export function PlannerApp({
             parsed.siteName = "Rumah Zaky";
           }
           setPrefs(parsed);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      try {
+        if (window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1") {
+          setSidebarCollapsed(true);
         }
       } catch {
         // Ignore storage errors
@@ -672,7 +683,11 @@ export function PlannerApp({
   return (
     <div className="min-h-screen text-[var(--theme-ink)]">
       {/* Desktop Floating Card Sidebar dengan Nuansa Watercolor & Botanical */}
-      <aside className="fixed inset-y-3 left-3 z-30 hidden w-[276px] flex-col overflow-hidden rounded-[26px] border border-[var(--theme-border)] bg-white/95 p-3.5 shadow-[0_12px_32px_-16px_rgba(31,58,43,0.18)] backdrop-blur-md md:flex">
+      <aside
+        className={`fixed inset-y-3 left-3 z-30 hidden flex-col overflow-hidden rounded-[26px] border border-[var(--theme-border)] bg-white/95 shadow-[0_12px_32px_-16px_rgba(31,58,43,0.18)] backdrop-blur-md transition-[width,padding] duration-250 ease-out md:flex ${
+          sidebarCollapsed ? "w-[80px] p-2.5" : "w-[304px] p-3.5"
+        }`}
+      >
         <Image
           src="/assets/watercolor-wash.jpg"
           alt=""
@@ -689,39 +704,83 @@ export function PlannerApp({
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-10 -left-6 h-52 w-auto select-none opacity-15"
         />
-        <div className="relative z-10 flex items-center justify-between border-b border-[var(--theme-border)] px-1.5 pb-3.5">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div
+          className={`relative z-10 flex border-b border-[var(--theme-border)] pb-3.5 ${
+            sidebarCollapsed
+              ? "flex-col items-center gap-2 px-0"
+              : "items-center justify-between gap-2 px-1.5"
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--theme-primary)] text-white shadow-xs">
               <SiteIcon iconId={prefs.siteIcon} className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <p className="truncate font-display text-lg leading-none text-[var(--theme-ink)]">
-                {prefs.siteName || "Rumah Zaky"}
-              </p>
-              <p className="mt-1 truncate text-[11px] font-medium text-[var(--theme-muted)]">
-                {prefs.siteSubtitle || "Planner Rumah Tangga"}
-              </p>
-            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <p className="truncate font-display text-lg leading-none text-[var(--theme-ink)]">
+                  {prefs.siteName || "Rumah Zaky"}
+                </p>
+                <p className="mt-1 truncate text-[11px] font-medium text-[var(--theme-muted)]">
+                  {prefs.siteSubtitle || "Planner Rumah Tangga"}
+                </p>
+              </div>
+            )}
           </div>
-          {snapshot.mode === "demo" && (
-            <span className="shrink-0 rounded-full bg-[var(--theme-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--theme-soft-text)]">
-              Demo
-            </span>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!sidebarCollapsed && snapshot.mode === "demo" && (
+              <span className="rounded-full bg-[var(--theme-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--theme-soft-text)]">
+                Demo
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarCollapsed((prev) => {
+                  const next = !prev;
+                  try {
+                    window.localStorage.setItem(
+                      SIDEBAR_COLLAPSED_KEY,
+                      next ? "1" : "0"
+                    );
+                  } catch {
+                    // Ignore storage errors
+                  }
+                  return next;
+                });
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--theme-border)] bg-white/90 text-[var(--theme-muted)] shadow-2xs transition hover:border-[var(--theme-soft-strong)] hover:bg-[var(--theme-soft)] hover:text-[var(--theme-ink)]"
+              title={sidebarCollapsed ? "Perluas sidebar" : "Minimize sidebar"}
+              aria-label={
+                sidebarCollapsed ? "Perluas sidebar" : "Minimize sidebar"
+              }
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Separated Sidebar Navigation Categories */}
-        <nav className="relative z-10 mt-4 flex-1 space-y-4 overflow-y-auto">
-          {sidebarSections.map((group) => {
+        <nav className="relative z-10 mt-3.5 flex-1 space-y-3.5 overflow-y-auto no-scrollbar">
+          {sidebarSections.map((group, groupIdx) => {
             const visibleItems = group.items.filter(
               (item) => !item.adminOnly || isSuperAdmin
             );
             if (visibleItems.length === 0) return null;
             return (
               <div key={group.section}>
-                <p className="mb-1.5 px-2.5 text-[11px] font-bold text-[var(--theme-muted)]">
-                  {group.section}
-                </p>
+                {sidebarCollapsed ? (
+                  groupIdx > 0 && (
+                    <div className="mx-2 mb-2 h-px bg-[var(--theme-border)]/70" />
+                  )
+                ) : (
+                  <p className="mb-1.5 px-2.5 text-[11px] font-bold text-[var(--theme-muted)]">
+                    {group.section}
+                  </p>
+                )}
                 <div className="space-y-1">
                   {visibleItems.map((item) => {
                     const active = activeTab === item.id;
@@ -730,21 +789,45 @@ export function PlannerApp({
                         key={item.id}
                         type="button"
                         onClick={() => setActiveTab(item.id)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left text-[12.5px] font-semibold transition-colors ${active
-                          ? "bg-[var(--theme-primary)] text-white shadow-xs"
-                          : "text-[var(--theme-muted)] hover:bg-[var(--theme-soft)]/60 hover:text-[var(--theme-ink)]"
-                          }`}
+                        title={
+                          sidebarCollapsed
+                            ? item.badge
+                              ? `${item.label} (${item.badge})`
+                              : item.label
+                            : undefined
+                        }
+                        className={`relative flex w-full items-center rounded-2xl transition-colors ${
+                          sidebarCollapsed
+                            ? "h-11 justify-center px-0"
+                            : "justify-between gap-2 px-2.5 py-2.5 text-left text-[12.5px] font-semibold"
+                        } ${
+                          active
+                            ? "bg-[var(--theme-primary)] text-white shadow-xs"
+                            : "text-[var(--theme-muted)] hover:bg-[var(--theme-soft)]/60 hover:text-[var(--theme-ink)]"
+                        }`}
                       >
-                        <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+                        <span className="flex items-center gap-2 whitespace-nowrap">
                           <span className="shrink-0">{item.icon}</span>
-                          <span className="truncate">{item.label}</span>
+                          {!sidebarCollapsed && (
+                            <span className="whitespace-nowrap">
+                              {item.label}
+                            </span>
+                          )}
                         </span>
-                        {item.badge && (
+                        {sidebarCollapsed && item.badge && (
                           <span
-                            className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${active
-                              ? "bg-white/20 text-white"
-                              : "bg-[var(--theme-surface-muted)] text-[var(--theme-muted)]"
-                              }`}
+                            className={`absolute right-2 top-2 h-2 w-2 rounded-full ${
+                              active ? "bg-white" : "bg-[var(--theme-primary)]"
+                            }`}
+                          />
+                        )}
+                        {!sidebarCollapsed && item.badge && (
+                          <span
+                            className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                              active
+                                ? "bg-white/20 text-white"
+                                : "bg-[var(--theme-surface-muted)] text-[var(--theme-muted)]"
+                            }`}
                           >
                             {item.badge}
                           </span>
@@ -759,30 +842,57 @@ export function PlannerApp({
         </nav>
 
         {/* Saldo Aman Card */}
-        <div className="relative z-10 mt-3 rounded-2xl border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/70 p-3.5 backdrop-blur-xs">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--theme-soft-text)]">
-            <span>Saldo aman</span>
-            <Sparkles className="h-3.5 w-3.5 text-[var(--theme-primary)]" />
+        {sidebarCollapsed ? (
+          <div
+            title={`Saldo aman: ${formatRupiah(summary.safeToSpend)}`}
+            className="relative z-10 mt-3 flex flex-col items-center rounded-2xl border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/70 p-2 text-center backdrop-blur-xs"
+          >
+            <Sparkles className="h-4 w-4 text-[var(--theme-primary)]" />
+            <span className="mt-1 text-[9px] font-bold text-[var(--theme-soft-text)]">
+              Saldo
+            </span>
           </div>
-          <p className="mt-1 text-base font-extrabold tabular-nums text-[var(--theme-ink)]">
-            {formatRupiah(summary.safeToSpend)}
-          </p>
-        </div>
+        ) : (
+          <div className="relative z-10 mt-3 rounded-2xl border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/70 p-3.5 backdrop-blur-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--theme-soft-text)]">
+              <span>Saldo aman</span>
+              <Sparkles className="h-3.5 w-3.5 text-[var(--theme-primary)]" />
+            </div>
+            <p className="mt-1 text-base font-extrabold tabular-nums text-[var(--theme-ink)]">
+              {formatRupiah(summary.safeToSpend)}
+            </p>
+          </div>
+        )}
 
         {/* User Profile & Demo Account Switcher */}
-        <div className="relative z-10 mt-3 rounded-2xl border border-[var(--theme-border)] bg-white/85 p-3 backdrop-blur-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--theme-primary)] text-xs font-bold text-white">
+        <div
+          className={`relative z-10 mt-3 rounded-2xl border border-[var(--theme-border)] bg-white/85 backdrop-blur-xs ${
+            sidebarCollapsed ? "p-2" : "p-3"
+          }`}
+        >
+          <div
+            className={`flex items-center ${
+              sidebarCollapsed ? "flex-col gap-2" : "gap-2.5"
+            }`}
+          >
+            <div
+              title={`${snapshot.currentUser.full_name} (${
+                isSuperAdmin ? "Super Admin" : snapshot.currentUser.avatar_label
+              })`}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--theme-primary)] text-xs font-bold text-white"
+            >
               {userInitial}
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-[var(--theme-ink)]">
-                {snapshot.currentUser.full_name}
-              </p>
-              <p className="text-[10px] text-[var(--theme-muted)]">
-                {isSuperAdmin ? "Super Admin" : snapshot.currentUser.avatar_label}
-              </p>
-            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-[var(--theme-ink)]">
+                  {snapshot.currentUser.full_name}
+                </p>
+                <p className="text-[10px] text-[var(--theme-muted)]">
+                  {isSuperAdmin ? "Super Admin" : snapshot.currentUser.avatar_label}
+                </p>
+              </div>
+            )}
             <button
               type="button"
               onClick={handleLogout}
@@ -793,7 +903,7 @@ export function PlannerApp({
             </button>
           </div>
 
-          {snapshot.mode === "demo" && snapshot.members.length > 1 && (
+          {!sidebarCollapsed && snapshot.mode === "demo" && snapshot.members.length > 1 && (
             <div className="mt-2.5 grid grid-cols-2 gap-1 rounded-xl border border-[var(--theme-border)] bg-white p-1">
               {snapshot.members.slice(0, 2).map((m) => {
                 const selected = m.id === snapshot.currentUser.id;
@@ -821,7 +931,11 @@ export function PlannerApp({
       </aside>
 
       {/* Main Content Area */}
-      <div className="md:pl-[298px]">
+      <div
+        className={`transition-[padding] duration-250 ease-out ${
+          sidebarCollapsed ? "md:pl-[106px]" : "md:pl-[330px]"
+        }`}
+      >
         {/* Mobile & Desktop Header — di mobile scroll normal agar layar lega, di desktop tetap sticky */}
         <header className="relative z-20 pt-3 md:sticky md:top-0 md:pt-4">
           <div className="mx-auto max-w-6xl px-3 sm:px-6">
