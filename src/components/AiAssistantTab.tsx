@@ -146,8 +146,12 @@ export function AiAssistantTab({
   const [viewportChatMaxH, setViewportChatMaxH] = useState<number | null>(null);
 
   const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
-  const ttsCacheRef = useRef<Record<string, string>>({});
+  const ttsCacheRef = useRef<Record<string, string | undefined>>({});
+  const ttsInFlightRef = useRef<
+    Record<string, Promise<string | null> | undefined>
+  >({});
   const ttsAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const isHoldingRef = useRef(false);
@@ -182,6 +186,7 @@ export function AiAssistantTab({
 
     vv?.addEventListener("resize", syncViewportHeight);
     return () => {
+      mountedRef.current = false;
       vv?.removeEventListener("resize", syncViewportHeight);
       if (finalizeTimerRef.current) window.clearTimeout(finalizeTimerRef.current);
       if (recTimerRef.current) window.clearInterval(recTimerRef.current);
@@ -191,15 +196,59 @@ export function AiAssistantTab({
         ttsAudioRef.current.pause();
         ttsAudioRef.current = null;
       }
-      Object.values(ttsCacheRef.current).forEach((url) =>
-        URL.revokeObjectURL(url)
-      );
+      Object.values(ttsCacheRef.current).forEach((url) => {
+        if (url) URL.revokeObjectURL(url);
+      });
       ttsCacheRef.current = {};
+      ttsInFlightRef.current = {};
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, []);
+
+  const fetchMaleTtsUrl = (msgId: string, text: string): Promise<string | null> => {
+    const existing = ttsCacheRef.current[msgId];
+    if (existing) return Promise.resolve(existing);
+
+    const pending = ttsInFlightRef.current[msgId];
+    if (pending) return pending;
+
+    const task = (async () => {
+      try {
+        const res = await fetch("/api/ai/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        if (!mountedRef.current) return null;
+        const audioUrl = URL.createObjectURL(blob);
+        ttsCacheRef.current[msgId] = audioUrl;
+        return audioUrl;
+      } catch {
+        return null;
+      } finally {
+        delete ttsInFlightRef.current[msgId];
+      }
+    })();
+
+    ttsInFlightRef.current[msgId] = task;
+    return task;
+  };
+
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== "assistant" || !last.content) return;
+    if (
+      Boolean(ttsCacheRef.current[last.id]) ||
+      Boolean(ttsInFlightRef.current[last.id])
+    ) {
+      return;
+    }
+    void fetchMaleTtsUrl(last.id, last.content);
+  }, [messages]);
 
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -517,28 +566,15 @@ export function AiAssistantTab({
     setLoadingTtsMsgId(msgId);
 
     try {
-      const res = await fetch("/api/ai/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-        signal: controller.signal,
-      });
-
+      const audioUrl = await fetchMaleTtsUrl(msgId, text);
       if (controller.signal.aborted) return;
 
-      if (!res.ok) {
-        setLoadingTtsMsgId(null);
-        speakWithBrowserMaleFallback(msgId, text);
-        return;
-      }
-
-      const blob = await res.blob();
-      if (controller.signal.aborted) return;
-
-      const audioUrl = URL.createObjectURL(blob);
-      ttsCacheRef.current[msgId] = audioUrl;
       setLoadingTtsMsgId(null);
-      playAudioUrl(msgId, audioUrl);
+      if (audioUrl) {
+        playAudioUrl(msgId, audioUrl);
+      } else {
+        speakWithBrowserMaleFallback(msgId, text);
+      }
     } catch {
       if (controller.signal.aborted) return;
       setLoadingTtsMsgId(null);

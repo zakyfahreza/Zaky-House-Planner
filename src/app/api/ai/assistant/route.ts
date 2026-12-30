@@ -449,6 +449,21 @@ function buildSmartLocalResponse(body: AssistantRequestBody): {
   };
 }
 
+function humanizeAssistantReply(raw: string): string {
+  return raw
+    .replace(/`?(safeToSpend|safe_to_spend)`?/gi, "saldo aman setelah tagihan wajib")
+    .replace(
+      /`?(unallocatedIncome|unallocated_income)`?/gi,
+      "sisa dana yang belum dialokasikan ke anggaran"
+    )
+    .replace(/`?(totalIncome|total_income)`?/gi, "total pemasukan")
+    .replace(/`?(totalExpense|total_expense)`?/gi, "total pengeluaran")
+    .replace(/`?(monthly_limit|monthlyLimit)`?/gi, "target anggaran bulanan")
+    .replace(/`?(is_bill_paid|isBillPaid)`?/gi, "status lunas tagihan")
+    .replace(/`/g, "")
+    .trim();
+}
+
 async function tryGeminiAssistant(
   body: AssistantRequestBody
 ): Promise<{ reply: string; actions: AiProposedAction[] } | null> {
@@ -471,39 +486,45 @@ async function tryGeminiAssistant(
   }));
 
   const contextPayload = {
-    monthKey: body.monthKey,
-    todayDate: getTodayDateString(),
-    todayDay: getCurrentPlanDay(),
-    summary: {
-      totalIncome: summary.totalIncome,
-      totalExpense: summary.totalExpense,
-      safeToSpend: summary.safeToSpend,
-      unallocatedIncome: summary.unallocatedIncome,
+    bulanRencana: body.monthKey,
+    tanggalHariIni: getTodayDateString(),
+    hariMenuKe: getCurrentPlanDay(),
+    ringkasanKeuanganBulanIni: {
+      totalPemasukan: summary.totalIncome,
+      totalPengeluaran: summary.totalExpense,
+      saldoAmanSetelahTagihanWajib: summary.safeToSpend,
+      sisaDanaBelumDialokasikan: summary.unallocatedIncome,
+      totalTagihanWajibBelumDibayar: summary.unpaidBillsAmount,
     },
-    categories: summary.categoryStatuses.map((cs) => ({
+    daftarPosAnggaran: summary.categoryStatuses.map((cs) => ({
       id: cs.category.id,
-      name: cs.category.name,
-      group_type: cs.category.group_type,
-      monthly_limit: cs.category.monthly_limit,
-      spent: cs.spent,
-      due_day: cs.category.due_day,
-      is_bill_paid: cs.billPayment?.is_paid ?? false,
+      namaPos: cs.category.name,
+      kelompok: cs.category.group_type,
+      targetBulanan: cs.category.monthly_limit,
+      sudahTerpakai: cs.spent,
+      tanggalJatuhTempo: cs.category.due_day,
+      sudahLunas: cs.billPayment?.is_paid ?? false,
     })),
-    reminders: body.reminders.slice(0, 12),
-    availableRecipesForSwap: catalog.slice(0, 15),
-    availableGorenganSides: getGorenganRecipesCatalog(),
+    daftarAgenda: body.reminders.slice(0, 12),
+    pilihanMenuUntukTukar: catalog.slice(0, 15),
+    pilihanGorengan: getGorenganRecipesCatalog(),
   };
 
   const systemPrompt = `Kamu adalah Asisten Perencanaan Rumah Tangga (suami & istri di Indonesia).
 Jawab dengan bahasa Indonesia yang hangat, jelas, praktis, dan berikan rekomendasi nyata.
-Jika ada perubahan atau penambahan yang perlu disetujui user terlebih dahulu (mengubah pagu anggaran, menambah anggaran baru, mencatat transaksi, menambah pengingat agenda, menukar menu, menambahkan lauk gorengan rekomendasi AI, atau menyusun ulang menu 30 hari), masukkan ke array "actions".
+Jika ada perubahan atau penambahan yang perlu disetujui user terlebih dahulu (mengubah target anggaran, menambah anggaran baru, mencatat transaksi, menambah pengingat agenda, menukar menu, menambahkan lauk gorengan rekomendasi AI, atau menyusun ulang menu 30 hari), masukkan ke array "actions".
+
+ATURAN BAHASA WAJIB UNTUK FIELD "reply":
+- Gunakan bahasa Indonesia sehari-hari yang mudah dipahami keluarga (contoh: "saldo aman setelah tagihan wajib", "sisa dana yang belum dialokasikan ke anggaran").
+- DILARANG KERAS menyebut nama field teknis/kode bahasa Inggris seperti safeToSpend, unallocatedIncome, totalIncome, monthly_limit, categoryId, is_bill_paid, atau tanda backtick (\`) di dalam "reply".
+- Jelaskan angka negatif dengan kalimat membumi, misalnya: "saldo aman saat ini masih minus Rp 2,1 juta karena 4 tagihan wajib belum dibayar dan pemasukan bulan ini belum dicatat."
 
 Konteks data rumah tangga saat ini:
 ${JSON.stringify(contextPayload)}
 
 Keluarkan HANYA JSON valid dengan format:
 {
-  "reply": "Penjelasan dan rekomendasi Anda dalam bahasa Indonesia",
+  "reply": "Penjelasan dan rekomendasi Anda dalam bahasa Indonesia tanpa istilah teknis/kode",
   "actions": [
     // Boleh kosong [] atau berisi salah satu bentuk:
     // {"id":"a1","kind":"update_category_budget","label":"...","description":"...","categoryId":"...","categoryName":"...","newLimit":500000,"dueDay":null}
@@ -550,7 +571,7 @@ Keluarkan HANYA JSON valid dengan format:
     if (typeof parsed?.reply !== "string") return null;
 
     return {
-      reply: parsed.reply,
+      reply: humanizeAssistantReply(parsed.reply),
       actions: Array.isArray(parsed.actions) ? parsed.actions : [],
     };
   } catch {
