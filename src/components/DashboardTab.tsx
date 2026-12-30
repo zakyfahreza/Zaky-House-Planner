@@ -259,29 +259,32 @@ export function DashboardTab({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onQuickAdd({ type: "expense" })}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--theme-primary)] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--theme-primary-hover)]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Pengeluaran
-              </button>
-              <button
-                type="button"
-                onClick={() => onQuickAdd({ type: "income" })}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-white px-4 py-2.5 text-xs font-bold text-[var(--theme-ink)] transition hover:bg-[var(--theme-soft)]"
-              >
-                + Pemasukan
-              </button>
+            <div className="w-full space-y-2 sm:w-auto sm:min-w-[272px]">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onQuickAdd({ type: "expense" })}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--theme-primary)] px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--theme-primary-hover)]"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" />
+                  <span>Pengeluaran</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onQuickAdd({ type: "income" })}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-white px-3.5 py-2.5 text-xs font-bold text-[var(--theme-ink)] transition hover:bg-[var(--theme-soft)]"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--theme-primary)]" />
+                  <span>Pemasukan</span>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowOverview(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)] px-4 py-2.5 text-xs font-bold text-[var(--theme-soft-text)] shadow-2xs transition hover:opacity-90"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/85 px-4 py-2.5 text-xs font-bold text-[var(--theme-soft-text)] shadow-2xs transition hover:bg-[var(--theme-soft)]"
               >
-                <BarChart3 className="h-3.5 w-3.5 text-[var(--theme-primary)]" />
-                Overview
+                <BarChart3 className="h-3.5 w-3.5 shrink-0 text-[var(--theme-primary)]" />
+                <span>Overview Progres</span>
               </button>
             </div>
           </div>
@@ -823,129 +826,176 @@ export function DashboardTab({
         <ResponsiveModalShell
           onClose={() => setShowOverview(false)}
           maxWidthClass="max-w-xl"
-          cardClassName="rounded-[28px] border border-[var(--theme-border)] bg-white p-5 shadow-2xl sm:p-6"
+          cardClassName="overflow-hidden rounded-[28px] border border-[var(--theme-soft-strong)] bg-[#FAF9F5] p-0 shadow-2xl"
         >
-          <div className="mb-4 flex items-start justify-between gap-3 border-b border-[var(--theme-border)] pb-3.5">
-            <div>
-              <p className="font-handwriting text-xs text-[var(--theme-primary)]">
-                Ringkasan Progres • {formatMonthLabel(monthKey)}
-              </p>
-              <h3 className="font-display text-xl text-[var(--theme-ink)]">
-                Overview Keluarga
-              </h3>
-              <p className="text-[11px] text-[var(--theme-muted)]">
-                Pantau progres masak, budgeting, tagihan &amp; agenda yang sudah
-                dijalankan
-              </p>
+          {/* Header Botanical Watercolor */}
+          <div
+            className="relative overflow-hidden border-b border-[var(--theme-border)] px-5 py-4 sm:px-6 sm:py-5"
+            style={{
+              backgroundImage:
+                "linear-gradient(125deg, var(--theme-hero-from) 0%, var(--theme-hero-via) 55%, var(--theme-hero-to) 100%)",
+            }}
+          >
+            <Image
+              src="/assets/watercolor-wash.jpg"
+              alt=""
+              width={900}
+              height={400}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover opacity-22 mix-blend-multiply"
+            />
+            <Image
+              src="/assets/botanical-blossom.png"
+              alt=""
+              width={795}
+              height={943}
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-8 -right-4 h-36 w-auto select-none opacity-45"
+            />
+
+            <div className="relative z-10 flex items-start justify-between gap-3">
+              <div>
+                <p className="font-handwriting text-xs text-[var(--theme-secondary)]">
+                  Ringkasan progres • {formatMonthLabel(monthKey)}
+                </p>
+                <h3 className="mt-0.5 font-display text-2xl leading-tight text-[var(--theme-ink)]">
+                  Overview{" "}
+                  <span className="italic text-[var(--theme-primary)]">
+                    Keluarga
+                  </span>
+                </h3>
+                <p className="mt-0.5 text-[11px] text-[var(--theme-muted)]">
+                  Capaian masak 30 hari, anggaran belanja &amp; agenda bulan ini
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOverview(false)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--theme-border)] bg-white/90 text-[var(--theme-muted)] shadow-2xs transition hover:text-[var(--theme-ink)]"
+                aria-label="Tutup overview"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowOverview(false)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] text-[var(--theme-muted)] hover:text-[var(--theme-ink)]"
-              aria-label="Tutup overview"
-            >
-              <X className="h-4 w-4" />
-            </button>
           </div>
 
-          <div className="space-y-4">
-            {/* 3 Highlight Progress Cards */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/55 p-3.5">
-                <div className="flex items-center justify-between text-xs font-bold text-[var(--theme-soft-text)]">
-                  <span>Tagihan wajib</span>
-                  <Wallet className="h-4 w-4 text-[var(--theme-primary)]" />
+          <div className="space-y-4 p-4 sm:p-6">
+            {/* 3 Strip Kartu Progres Ringkas (Sejajar 3 Kolom di HP & Desktop) */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-2xl border border-[var(--theme-soft-strong)] bg-white p-3 shadow-2xs">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-bold text-[var(--theme-soft-text)]">
+                    Tagihan
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--theme-soft)] text-[var(--theme-primary)]">
+                    <Wallet className="h-3.5 w-3.5" />
+                  </span>
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
-                  {paidBillsCount} / {fixedBills.length}
+                <p className="mt-2 font-display text-xl leading-none tabular-nums text-[var(--theme-ink)] sm:text-2xl">
+                  {paidBillsCount}/{fixedBills.length}
                 </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/80">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#DCE6DE]">
                   <div
                     className="h-full rounded-full bg-[var(--theme-primary)] transition-all"
                     style={{ width: `${billsRatio}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-[10.5px] text-[var(--theme-muted)]">
-                  Sisa tagihan: {formatCompactRupiah(summary.unpaidBillsAmount)}
+                <p className="mt-1.5 truncate text-[10px] font-medium text-[var(--theme-muted)]">
+                  {summary.unpaidBillsAmount > 0
+                    ? `Sisa ${formatCompactRupiah(summary.unpaidBillsAmount)}`
+                    : "Semua lunas"}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#EFE3CE] bg-[#FBF5EA] p-3.5">
-                <div className="flex items-center justify-between text-xs font-bold text-[#8A6121]">
-                  <span>Progres masak</span>
-                  <ChefHat className="h-4 w-4 text-[#C28D38]" />
+              <div className="rounded-2xl border border-[#EDE1C8] bg-white p-3 shadow-2xs">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-bold text-[#8A6121]">
+                    Masak
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#FBF3E0] text-[#B47D2A]">
+                    <ChefHat className="h-3.5 w-3.5" />
+                  </span>
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
-                  {cookedCount} / {monthMeals.length}
+                <p className="mt-2 font-display text-xl leading-none tabular-nums text-[var(--theme-ink)] sm:text-2xl">
+                  {cookedCount}/{monthMeals.length}
                 </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/85">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#ECE2CE]">
                   <div
                     className="h-full rounded-full bg-[#C28D38] transition-all"
                     style={{ width: `${cookedRatio}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-[10.5px] text-[var(--theme-muted)]">
-                  {cookedRatio}% menu 30 hari selesai
+                <p className="mt-1.5 truncate text-[10px] font-medium text-[var(--theme-muted)]">
+                  {cookedRatio}% menu selesai
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#E7DCF2] bg-[#F7F1FC] p-3.5">
-                <div className="flex items-center justify-between text-xs font-bold text-[#6E3B8F]">
-                  <span>Agenda selesai</span>
-                  <BellRing className="h-4 w-4 text-[#8A56AC]" />
+              <div className="rounded-2xl border border-[#DCE4DE] bg-white p-3 shadow-2xs">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-bold text-[var(--theme-secondary)]">
+                    Agenda
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#EDF3EE] text-[var(--theme-secondary)]">
+                    <BellRing className="h-3.5 w-3.5" />
+                  </span>
                 </div>
-                <p className="mt-1.5 text-xl font-extrabold tabular-nums text-[var(--theme-ink)]">
-                  {doneRemindersCount} / {allReminders.length}
+                <p className="mt-2 font-display text-xl leading-none tabular-nums text-[var(--theme-ink)] sm:text-2xl">
+                  {doneRemindersCount}/{allReminders.length}
                 </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/85">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#DFE6E0]">
                   <div
-                    className="h-full rounded-full bg-[#8A56AC] transition-all"
+                    className="h-full rounded-full bg-[var(--theme-secondary)] transition-all"
                     style={{ width: `${agendaRatio}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-[10.5px] text-[var(--theme-muted)]">
+                <p className="mt-1.5 truncate text-[10px] font-medium text-[var(--theme-muted)]">
                   {allReminders.length - doneRemindersCount} agenda aktif
                 </p>
               </div>
             </div>
 
-            {/* Ringkasan Budgeting & Pengeluaran Utama */}
-            <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] p-4">
+            {/* Ringkasan Budgeting & Pos Belanja */}
+            <div className="rounded-2xl border border-[var(--theme-border)] bg-white p-4 shadow-2xs">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h4 className="text-xs font-extrabold text-[var(--theme-ink)]">
-                  Progres Budgeting &amp; Rekening
-                </h4>
+                <div>
+                  <h4 className="font-display text-base text-[var(--theme-ink)]">
+                    Progres Anggaran &amp; Rekening
+                  </h4>
+                  <p className="font-handwriting text-[11px] text-[var(--theme-muted)]">
+                    Pemakaian per kategori bulan ini
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
                     setShowOverview(false);
                     onNavigate("budget");
                   }}
-                  className="text-[11px] font-bold text-[var(--theme-primary)] hover:underline"
+                  className="rounded-full border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)] px-3 py-1 text-[11px] font-bold text-[var(--theme-soft-text)] transition hover:opacity-90"
                 >
-                  Buka Keuangan →
+                  Keuangan →
                 </button>
               </div>
 
               <div className="mb-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
-                  <p className="text-[10px] text-[var(--theme-muted)]">
+                <div className="rounded-xl border border-[var(--theme-border)]/75 bg-[#FAF9F5] p-2.5">
+                  <p className="text-[10px] font-semibold text-[var(--theme-muted)]">
                     Pemasukan
                   </p>
                   <p className="mt-0.5 font-extrabold tabular-nums text-[var(--theme-primary)]">
                     {formatCompactRupiah(summary.totalIncome)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
-                  <p className="text-[10px] text-[var(--theme-muted)]">
+                <div className="rounded-xl border border-[var(--theme-border)]/75 bg-[#FAF9F5] p-2.5">
+                  <p className="text-[10px] font-semibold text-[var(--theme-muted)]">
                     Terpakai ({spentRatio}%)
                   </p>
                   <p className="mt-0.5 font-extrabold tabular-nums text-[var(--theme-ink)]">
                     {formatCompactRupiah(summary.totalExpense)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
-                  <p className="flex items-center gap-1 text-[10px] text-[var(--theme-muted)]">
+                <div className="rounded-xl border border-[var(--theme-border)]/75 bg-[#FAF9F5] p-2.5">
+                  <p className="flex items-center gap-1 text-[10px] font-semibold text-[var(--theme-muted)]">
                     <ShoppingBasket className="h-3 w-3 text-[#C97B5D]" />
                     Dapur
                   </p>
@@ -953,9 +1003,9 @@ export function DashboardTab({
                     {formatCompactRupiah(kitchenSpent)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-white p-2.5 border border-[var(--theme-border)]/70">
-                  <p className="flex items-center gap-1 text-[10px] text-[var(--theme-muted)]">
-                    <Fuel className="h-3 w-3 text-[#7C6BB8]" />
+                <div className="rounded-xl border border-[var(--theme-border)]/75 bg-[#FAF9F5] p-2.5">
+                  <p className="flex items-center gap-1 text-[10px] font-semibold text-[var(--theme-muted)]">
+                    <Fuel className="h-3 w-3 text-[var(--theme-secondary)]" />
                     Bensin &amp; Motor
                   </p>
                   <p className="mt-0.5 font-extrabold tabular-nums text-[var(--theme-ink)]">
@@ -965,15 +1015,17 @@ export function DashboardTab({
               </div>
 
               {(snapshot.accounts ?? []).length > 0 && (
-                <p className="mb-3 rounded-xl bg-white px-3 py-2 text-[11px] font-semibold text-[var(--theme-ink)] border border-[var(--theme-border)]/70">
-                  Total saldo rekening &amp; dompet:{" "}
-                  <strong className="text-[var(--theme-primary)] tabular-nums">
+                <div className="mb-3 flex items-center justify-between rounded-xl border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/55 px-3 py-2 text-[11px]">
+                  <span className="font-semibold text-[var(--theme-soft-text)]">
+                    Total saldo rekening &amp; dompet
+                  </span>
+                  <strong className="font-extrabold tabular-nums text-[var(--theme-dark)]">
                     {formatRupiah(totalAccountBalance)}
                   </strong>
-                </p>
+                </div>
               )}
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {summary.categoryStatuses.map((cs) => {
                   const pct =
                     cs.category.monthly_limit > 0
@@ -984,19 +1036,34 @@ export function DashboardTab({
                           )
                         )
                       : 0;
+                  const tone = getCategorySoftTone(cs.category.icon);
                   return (
-                    <div key={cs.category.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-[var(--theme-ink)]">
-                          {cs.category.name}
+                    <div
+                      key={cs.category.id}
+                      className="rounded-xl border border-[var(--theme-border)]/70 bg-[#FAF9F5]/80 px-3 py-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="flex min-w-0 items-center gap-2 font-bold text-[var(--theme-ink)]">
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
+                            style={{ backgroundColor: tone.bg, color: tone.fg }}
+                          >
+                            <CategoryIcon
+                              icon={cs.category.icon}
+                              className="h-3.5 w-3.5"
+                            />
+                          </span>
+                          <span className="truncate">{cs.category.name}</span>
                         </span>
-                        <span className="tabular-nums text-[var(--theme-muted)]">
+                        <span className="shrink-0 tabular-nums text-[10.5px] font-semibold text-[var(--theme-muted)]">
                           {formatCompactRupiah(cs.spent)} /{" "}
-                          {formatCompactRupiah(cs.category.monthly_limit)} (
-                          {pct}%)
+                          {formatCompactRupiah(cs.category.monthly_limit)}{" "}
+                          <strong className="text-[var(--theme-ink)]">
+                            ({pct}%)
+                          </strong>
                         </span>
                       </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-white">
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#E3EAE4]">
                         <div
                           className={`h-full rounded-full transition-all ${
                             pct >= 95
@@ -1015,17 +1082,17 @@ export function DashboardTab({
             </div>
 
             {/* Aksi Cepat ke Halaman Terkait */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setShowOverview(false);
                   onNavigate("meals");
                 }}
-                className="flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] py-2.5 text-xs font-bold text-[var(--theme-ink)] hover:bg-[var(--theme-soft)]"
+                className="flex items-center justify-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-white py-2.5 text-xs font-bold text-[var(--theme-ink)] shadow-2xs transition hover:bg-[var(--theme-soft)]"
               >
                 <ChefHat className="h-3.5 w-3.5 text-[var(--theme-primary)]" />
-                Kelola Menu 30 Hari
+                Menu 30 Hari
               </button>
               <button
                 type="button"
@@ -1033,10 +1100,10 @@ export function DashboardTab({
                   setShowOverview(false);
                   onNavigate("reminders");
                 }}
-                className="flex items-center justify-center gap-1.5 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] py-2.5 text-xs font-bold text-[var(--theme-ink)] hover:bg-[var(--theme-soft)]"
+                className="flex items-center justify-center gap-1.5 rounded-full bg-[var(--theme-primary)] py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--theme-primary-hover)]"
               >
-                <BellRing className="h-3.5 w-3.5 text-[#8A56AC]" />
-                Lihat Agenda Keluarga
+                <BellRing className="h-3.5 w-3.5" />
+                Agenda Keluarga
               </button>
             </div>
           </div>
