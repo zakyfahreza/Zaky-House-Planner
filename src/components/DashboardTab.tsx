@@ -259,29 +259,11 @@ export function DashboardTab({
               </div>
             </div>
 
-            <div className="w-full space-y-2 sm:w-auto sm:min-w-[272px]">
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => onQuickAdd({ type: "expense" })}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--theme-primary)] px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--theme-primary-hover)]"
-                >
-                  <Plus className="h-3.5 w-3.5 shrink-0" />
-                  <span>Pengeluaran</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onQuickAdd({ type: "income" })}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-white px-3.5 py-2.5 text-xs font-bold text-[var(--theme-ink)] transition hover:bg-[var(--theme-soft)]"
-                >
-                  <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--theme-primary)]" />
-                  <span>Pemasukan</span>
-                </button>
-              </div>
+            <div className="w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setShowOverview(true)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/85 px-4 py-2.5 text-xs font-bold text-[var(--theme-soft-text)] shadow-2xs transition hover:bg-[var(--theme-soft)]"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/85 px-5 py-2.5 text-xs font-bold text-[var(--theme-soft-text)] shadow-2xs transition hover:bg-[var(--theme-soft)] sm:w-auto"
               >
                 <BarChart3 className="h-3.5 w-3.5 shrink-0 text-[var(--theme-primary)]" />
                 <span>Overview Progres</span>
