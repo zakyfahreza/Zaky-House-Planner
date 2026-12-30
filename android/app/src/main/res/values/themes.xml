@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PlannerRumahTangga" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#3D6B52</item>
+        <item name="android:navigationBarColor">#F7F6F1</item>
+        <item name="android:windowBackground">#F7F6F1</item>
+    </style>
+</resources>
