@@ -66,6 +66,7 @@ import {
   deleteTransactionAction,
   fetchSupabaseSnapshot,
   loadDemoSnapshot,
+  payMultiMonthBillAction,
   replaceMonthMealPlansAction,
   resetDemoSnapshot,
   saveDemoSnapshot,
@@ -1461,12 +1462,20 @@ export function PlannerApp({
                 summary={summary}
                 monthKey={monthKey}
                 onQuickAdd={(opts) => handleOpenQuickAdd(opts)}
-                onUpdateCategoryBudget={async (catId, limit, dueDay) => {
+                onUpdateCategoryBudget={async (
+                  catId,
+                  limit,
+                  dueDay,
+                  name,
+                  groupType
+                ) => {
                   const next = await updateCategoryBudgetAction(
                     snapshot,
                     catId,
                     limit,
-                    dueDay
+                    dueDay,
+                    name,
+                    groupType
                   );
                   setSnapshot(next);
                 }}
@@ -1492,6 +1501,10 @@ export function PlannerApp({
                     monthKey,
                     amount
                   );
+                  setSnapshot(next);
+                }}
+                onPayMultiMonthBill={async (input) => {
+                  const next = await payMultiMonthBillAction(snapshot, input);
                   setSnapshot(next);
                 }}
                 onCreateAccount={async (input: {

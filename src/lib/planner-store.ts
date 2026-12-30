@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createDemoSnapshot } from "@/lib/demo-data";
-import { getTodayDateString } from "@/lib/format";
+import { formatMonthLabel, getTodayDateString } from "@/lib/format";
 import {
   generate30DayMealPlan,
   mergeGorenganIntoMeal,
@@ -361,14 +361,32 @@ export async function updateCategoryBudgetAction(
   snapshot: PlannerSnapshot,
   categoryId: string,
   monthlyLimit: number,
-  dueDay: number | null
+  dueDay: number | null,
+  name?: string,
+  groupType?: CategoryGroupType
 ): Promise<PlannerSnapshot> {
+  const patch: {
+    monthly_limit: number;
+    due_day: number | null;
+    name?: string;
+    group_type?: CategoryGroupType;
+  } = {
+    monthly_limit: Math.round(monthlyLimit),
+    due_day: dueDay,
+  };
+  if (typeof name === "string" && name.trim()) {
+    patch.name = name.trim();
+  }
+  if (groupType) {
+    patch.group_type = groupType;
+  }
+
   if (snapshot.mode === "supabase") {
     const supabase = createSupabaseBrowserClient();
     if (supabase) {
       const { error } = await supabase
         .from("budget_categories")
-        .update({ monthly_limit: Math.round(monthlyLimit), due_day: dueDay })
+        .update(patch)
         .eq("id", categoryId);
       if (error) throw new Error(error.message);
     }
@@ -377,9 +395,7 @@ export async function updateCategoryBudgetAction(
   const next = {
     ...snapshot,
     categories: snapshot.categories.map((c) =>
-      c.id === categoryId
-        ? { ...c, monthly_limit: Math.round(monthlyLimit), due_day: dueDay }
-        : c
+      c.id === categoryId ? { ...c, ...patch } : c
     ),
   };
   if (snapshot.mode === "demo") saveDemoSnapshot(next);
@@ -522,6 +538,113 @@ export async function toggleBillPaymentAction(
     billPayments: [...otherBills, updatedBill],
   };
   if (snapshot.mode === "demo") saveDemoSnapshot(next);
+  return next;
+}
+
+export async function payMultiMonthBillAction(
+  snapshot: PlannerSnapshot,
+  input: {
+    category: BudgetCategory;
+    monthKeys: string[];
+    totalAmount: number;
+    transactionDate: string;
+    accountId?: string | null;
+    notes?: string;
+  }
+): Promise<PlannerSnapshot> {
+  const uniqueMonths = Array.from(new Set(input.monthKeys)).sort();
+  if (uniqueMonths.length === 0) return snapshot;
+
+  const monthLabels = uniqueMonths.map((mk) => formatMonthLabel(mk)).join(", ");
+  const title =
+    uniqueMonths.length > 1
+      ? `Bayar ${input.category.name} (${uniqueMonths.length} bulan)`
+      : `Bayar ${input.category.name} (${monthLabels})`;
+  const resolvedNotes =
+    input.notes?.trim() ||
+    `Pelunasan ${uniqueMonths.length} bulan: ${monthLabels}`;
+
+  let workingSnapshot = snapshot;
+  let linkedTxId: string | null = null;
+  if (input.totalAmount > 0) {
+    workingSnapshot = await createTransactionAction(snapshot, {
+      type: "expense",
+      amount: Math.round(input.totalAmount),
+      title,
+      category_id: input.category.id,
+      account_id: input.accountId || null,
+      transaction_date: input.transactionDate,
+      notes: resolvedNotes,
+    });
+    linkedTxId = workingSnapshot.transactions[0]?.id ?? null;
+  }
+
+  const nowIso = new Date().toISOString();
+  const perMonthAmount = Math.round(
+    input.totalAmount / Math.max(1, uniqueMonths.length)
+  );
+
+  const upsertedBills: BillPayment[] = uniqueMonths.map((mk) => ({
+    id:
+      workingSnapshot.billPayments.find(
+        (b) => b.category_id === input.category.id && b.month_key === mk
+      )?.id ?? `bp-${Date.now()}-${mk}`,
+    household_id: workingSnapshot.household.id,
+    category_id: input.category.id,
+    month_key: mk,
+    is_paid: true,
+    paid_amount: perMonthAmount,
+    paid_at: nowIso,
+    transaction_id: linkedTxId,
+  }));
+
+  if (workingSnapshot.mode === "supabase") {
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      const payload = upsertedBills.map((b) => ({
+        household_id: b.household_id,
+        category_id: b.category_id,
+        month_key: b.month_key,
+        is_paid: b.is_paid,
+        paid_amount: b.paid_amount,
+        paid_at: b.paid_at,
+        transaction_id: b.transaction_id,
+      }));
+      const { data, error } = await supabase
+        .from("bill_payments")
+        .upsert(payload, { onConflict: "category_id,month_key" })
+        .select("*");
+      if (error) throw new Error(error.message);
+      if (Array.isArray(data) && data.length > 0) {
+        const saved = data as BillPayment[];
+        const remaining = workingSnapshot.billPayments.filter(
+          (b) =>
+            !(
+              b.category_id === input.category.id &&
+              uniqueMonths.includes(b.month_key)
+            )
+        );
+        const next = {
+          ...workingSnapshot,
+          billPayments: [...remaining, ...saved],
+        };
+        return next;
+      }
+    }
+  }
+
+  const remaining = workingSnapshot.billPayments.filter(
+    (b) =>
+      !(
+        b.category_id === input.category.id &&
+        uniqueMonths.includes(b.month_key)
+      )
+  );
+  const next = {
+    ...workingSnapshot,
+    billPayments: [...remaining, ...upsertedBills],
+  };
+  if (workingSnapshot.mode === "demo") saveDemoSnapshot(next);
   return next;
 }
 

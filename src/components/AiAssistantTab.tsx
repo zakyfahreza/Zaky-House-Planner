@@ -164,6 +164,7 @@ export function AiAssistantTab({
   const sendMessageRef = useRef<(text: string) => Promise<void>>(async () => {});
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     const vv = typeof window !== "undefined" ? window.visualViewport : null;
@@ -268,6 +269,9 @@ export function AiAssistantTab({
 
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
     setSending(true);
 
     try {
@@ -932,7 +936,7 @@ export function AiAssistantTab({
                 void sendMessage(input);
               }
             }}
-            className="flex min-w-0 items-center gap-2 pr-0.5"
+            className="flex min-w-0 items-end gap-2 pr-0.5"
           >
             {listening ? (
               <div className="flex h-11 min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden rounded-full border border-[var(--theme-primary)]/45 bg-[var(--theme-soft)]/85 px-3.5 text-xs shadow-2xs">
@@ -954,8 +958,9 @@ export function AiAssistantTab({
                 </button>
               </div>
             ) : (
-              <input
-                type="text"
+              <textarea
+                ref={textareaRef}
+                rows={1}
                 value={input}
                 onFocus={() => {
                   setInputFocused(true);
@@ -974,12 +979,23 @@ export function AiAssistantTab({
                   }, 320);
                 }}
                 onBlur={() => setInputFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (hasText) {
+                      void sendMessage(input);
+                    }
+                  }
+                }}
                 onChange={(e) => {
                   setInput(e.target.value);
                   if (voiceError) setVoiceError(null);
+                  const el = e.currentTarget;
+                  el.style.height = "auto";
+                  el.style.height = `${Math.min(el.scrollHeight, 136)}px`;
                 }}
                 placeholder="Ketik pesan atau tahan mikrofon..."
-                className="h-11 min-w-0 flex-1 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] px-4 text-sm text-[var(--theme-ink)] outline-none transition placeholder:text-[var(--theme-muted)]/80 focus:border-[var(--theme-primary)] focus:bg-white"
+                className="min-h-[44px] max-h-[136px] min-w-0 flex-1 resize-none overflow-y-auto break-words rounded-[22px] border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] px-4 py-2.5 text-sm leading-relaxed text-[var(--theme-ink)] outline-none transition placeholder:text-[var(--theme-muted)]/80 focus:border-[var(--theme-primary)] focus:bg-white"
               />
             )}
 
