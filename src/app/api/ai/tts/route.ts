@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 
+export const maxDuration = 60;
+
 const DEFAULT_SAMPLE_RATE = 24000;
 
 function cleanTextForSpeech(raw: string): string {
@@ -12,7 +14,7 @@ function cleanTextForSpeech(raw: string): string {
     .replace(/[•|]/g, ", ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 900);
+    .slice(0, 480);
 }
 
 function buildWavFromPcm16(pcmBytes: Buffer, sampleRate: number): Buffer {
@@ -40,93 +42,112 @@ function buildWavFromPcm16(pcmBytes: Buffer, sampleRate: number): Buffer {
   return Buffer.concat([header, pcmBytes]);
 }
 
-async function synthesizeEdgeMaleMp3(text: string): Promise<Buffer | null> {
+async function synthesizeEdgeMaleMp3(
+  text: string
+): Promise<{ buffer: Buffer | null; err?: string }> {
+  let tts: MsEdgeTTS | null = null;
   try {
-    const tts = new MsEdgeTTS();
-    await Promise.race([
-      tts.setMetadata(
-        "id-ID-ArdiNeural",
-        OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
-      ),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("Edge TTS metadata timeout")), 5000)
-      ),
-    ]);
+    tts = new MsEdgeTTS({ connectionTimeoutMs: 7000, synthesisTimeoutMs: 12000 });
+    await tts.setMetadata(
+      "id-ID-ArdiNeural",
+      OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+    );
 
     const { audioStream } = tts.toStream(text);
-    const mp3Buffer = await Promise.race([
-      (async () => {
-        const chunks: Buffer[] = [];
-        for await (const chunk of audioStream) {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-        }
-        return Buffer.concat(chunks);
-      })(),
-      new Promise<Buffer>((_, reject) =>
-        setTimeout(() => reject(new Error("Edge TTS stream timeout")), 7000)
-      ),
-    ]);
-
-    tts.close();
-    return mp3Buffer.length > 0 ? mp3Buffer : null;
-  } catch {
-    return null;
+    const chunks: Buffer[] = [];
+    for await (const chunk of audioStream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    const mp3Buffer = Buffer.concat(chunks);
+    return mp3Buffer.length > 0
+      ? { buffer: mp3Buffer }
+      : { buffer: null, err: "empty_edge_stream" };
+  } catch (e) {
+    return {
+      buffer: null,
+      err: e instanceof Error ? e.message.slice(0, 120) : "edge_error",
+    };
+  } finally {
+    try {
+      tts?.close();
+    } catch {
+      // ignore close errors
+    }
   }
 }
 
-async function synthesizeGeminiMaleWav(text: string): Promise<Buffer | null> {
+async function synthesizeGeminiMaleWav(
+  text: string
+): Promise<{ buffer: Buffer | null; err?: string }> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) return { buffer: null, err: "missing_gemini_key" };
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(9000),
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `Bacakan teks Bahasa Indonesia berikut dengan nada pria yang tenang, ramah, jelas, dan natural:\n\n${text}`,
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName: "Charon",
+  const voices = ["Charon", "Orus"];
+  let lastErr = "gemini_tts_failed";
+
+  for (const voiceName of voices) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(
+          apiKey
+        )}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(25000),
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `Bacakan singkat dalam Bahasa Indonesia dengan suara pria dewasa yang tegas, hangat, dan ramah:\n\n${text}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName,
+                  },
                 },
               },
             },
-          },
-        }),
+          }),
+        }
+      );
+
+      if (!res.ok) {
+        lastErr = `gemini_${voiceName}_${res.status}`;
+        continue;
       }
-    );
 
-    if (!res.ok) return null;
-    const json = await res.json();
-    const inlineData = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-    const base64Audio = inlineData?.data as string | undefined;
-    const mimeType = String(inlineData?.mimeType ?? "audio/L16;rate=24000");
+      const json = await res.json();
+      const inlineData = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      const base64Audio = inlineData?.data as string | undefined;
+      const mimeType = String(inlineData?.mimeType ?? "audio/L16;rate=24000");
 
-    if (!base64Audio) return null;
+      if (!base64Audio) {
+        lastErr = `gemini_${voiceName}_empty`;
+        continue;
+      }
 
-    const rateMatch = /rate=(\d+)/i.exec(mimeType);
-    const sampleRate = rateMatch ? Number(rateMatch[1]) : DEFAULT_SAMPLE_RATE;
+      const rateMatch = /rate=(\d+)/i.exec(mimeType);
+      const sampleRate = rateMatch ? Number(rateMatch[1]) : DEFAULT_SAMPLE_RATE;
 
-    const pcmBytes = Buffer.from(base64Audio, "base64");
-    return buildWavFromPcm16(pcmBytes, sampleRate);
-  } catch {
-    return null;
+      const pcmBytes = Buffer.from(base64Audio, "base64");
+      return { buffer: buildWavFromPcm16(pcmBytes, sampleRate) };
+    } catch (e) {
+      lastErr =
+        e instanceof Error
+          ? `gemini_${voiceName}_${e.message.slice(0, 60)}`
+          : `gemini_${voiceName}_err`;
+    }
   }
+
+  return { buffer: null, err: lastErr };
 }
 
 export async function POST(request: Request) {
@@ -138,32 +159,39 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Teks kosong." }, { status: 400 });
   }
 
-  // 1. Primary: Microsoft Edge Neural Indonesian Male Voice (ArdiNeural) - cepat & ringan (MP3)
-  const mp3Bytes = await synthesizeEdgeMaleMp3(cleanText);
-  if (mp3Bytes) {
-    return new NextResponse(new Uint8Array(mp3Bytes), {
+  // 1. Primary: Microsoft Edge Neural Indonesian Male Voice (ArdiNeural)
+  const edgeRes = await synthesizeEdgeMaleMp3(cleanText);
+  if (edgeRes.buffer) {
+    return new NextResponse(new Uint8Array(edgeRes.buffer), {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
+        "X-TTS-Provider": "edge-ardi-male",
         "Cache-Control": "no-store",
       },
     });
   }
 
-  // 2. Fallback: Gemini Male Voice (Charon)
-  const wavBytes = await synthesizeGeminiMaleWav(cleanText);
-  if (wavBytes) {
-    return new NextResponse(new Uint8Array(wavBytes), {
+  // 2. Fallback: Gemini Male Voice (Charon / Orus)
+  const geminiRes = await synthesizeGeminiMaleWav(cleanText);
+  if (geminiRes.buffer) {
+    return new NextResponse(new Uint8Array(geminiRes.buffer), {
       status: 200,
       headers: {
         "Content-Type": "audio/wav",
+        "X-TTS-Provider": "gemini-male",
         "Cache-Control": "no-store",
       },
     });
   }
 
   return NextResponse.json(
-    { fallback: true, error: "Gagal menghasilkan audio suara pria." },
+    {
+      fallback: true,
+      edgeError: edgeRes.err,
+      geminiError: geminiRes.err,
+      error: "Suara pria server sedang sibuk, mencoba lagi sebentar lagi.",
+    },
     { status: 503 }
   );
 }

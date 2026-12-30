@@ -241,6 +241,7 @@ export function AiAssistantTab({
   useEffect(() => {
     const last = messages[messages.length - 1];
     if (!last || last.role !== "assistant" || !last.content) return;
+    if (last.id === "welcome-ai") return;
     if (
       Boolean(ttsCacheRef.current[last.id]) ||
       Boolean(ttsInFlightRef.current[last.id])
@@ -510,20 +511,26 @@ export function AiAssistantTab({
       setSpeakingMsgId(null);
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "id-ID";
     const voices = window.speechSynthesis.getVoices();
     const idVoices = voices.filter((v) =>
       v.lang.toLowerCase().startsWith("id")
     );
-    const maleVoice =
-      idVoices.find((v) =>
-        /andika|rizky|budi|ardi|male|pria|cowok|man|idd|idc/i.test(v.name)
-      ) ?? idVoices[0];
-    if (maleVoice) utterance.voice = maleVoice;
-    utterance.pitch = 0.82;
-    utterance.rate = 0.98;
+    const maleVoice = idVoices.find((v) =>
+      /andika|rizky|budi|ardi|male|pria|cowok|man|idd|idc/i.test(v.name)
+    );
+    if (!maleVoice) {
+      setSpeakingMsgId(null);
+      setVoiceError(
+        "Suara pria server sedang sibuk sesaat, silakan ketuk Dengar lagi dalam beberapa detik."
+      );
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "id-ID";
+    utterance.voice = maleVoice;
+    utterance.pitch = 0.85;
+    utterance.rate = 1.0;
     utterance.onend = () => setSpeakingMsgId(null);
     utterance.onerror = () => setSpeakingMsgId(null);
     setSpeakingMsgId(msgId);
