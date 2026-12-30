@@ -459,6 +459,35 @@ export async function addCategoryAction(
   return next;
 }
 
+export async function deleteCategoryAction(
+  snapshot: PlannerSnapshot,
+  categoryId: string
+): Promise<PlannerSnapshot> {
+  if (snapshot.mode === "supabase") {
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      const { error } = await supabase
+        .from("budget_categories")
+        .delete()
+        .eq("id", categoryId);
+      if (error) throw new Error(error.message);
+    }
+  }
+
+  const next: PlannerSnapshot = {
+    ...snapshot,
+    categories: snapshot.categories.filter((c) => c.id !== categoryId),
+    billPayments: snapshot.billPayments.filter(
+      (b) => b.category_id !== categoryId
+    ),
+    transactions: snapshot.transactions.map((t) =>
+      t.category_id === categoryId ? { ...t, category_id: null } : t
+    ),
+  };
+  if (snapshot.mode === "demo") saveDemoSnapshot(next);
+  return next;
+}
+
 export async function toggleBillPaymentAction(
   snapshot: PlannerSnapshot,
   category: BudgetCategory,

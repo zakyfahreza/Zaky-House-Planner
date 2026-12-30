@@ -62,6 +62,7 @@ interface BudgetTabProps {
     icon: string;
     color: string;
   }) => Promise<void>;
+  onDeleteCategory: (categoryId: string) => Promise<void>;
   onDeleteTransaction: (txId: string) => Promise<void>;
   onToggleBillPaid: (category: BudgetCategory, amount: number) => Promise<void>;
   onPayMultiMonthBill: (input: {
@@ -108,6 +109,7 @@ export function BudgetTab({
   onQuickAdd,
   onUpdateCategoryBudget,
   onAddCategory,
+  onDeleteCategory,
   onDeleteTransaction,
   onToggleBillPaid,
   onPayMultiMonthBill,
@@ -122,6 +124,9 @@ export function BudgetTab({
   const [selectedCalDay, setSelectedCalDay] = useState<number>(todayDay);
   const [txFilter, setTxFilter] = useState<"all" | "income" | "expense">("all");
   const [editingCat, setEditingCat] = useState<BudgetCategory | null>(null);
+  const [confirmDeleteCat, setConfirmDeleteCat] =
+    useState<BudgetCategory | null>(null);
+  const [deletingCat, setDeletingCat] = useState(false);
   const [editName, setEditName] = useState("");
   const [editGroup, setEditGroup] = useState<CategoryGroupType>("living");
   const [editLimit, setEditLimit] = useState("");
@@ -226,6 +231,20 @@ export function BudgetTab({
       setMultiBillCat(null);
     } finally {
       setSavingMultiBill(false);
+    }
+  }
+
+  async function handleConfirmDeleteCategory() {
+    if (!confirmDeleteCat) return;
+    setDeletingCat(true);
+    try {
+      await onDeleteCategory(confirmDeleteCat.id);
+      if (editingCat?.id === confirmDeleteCat.id) {
+        setEditingCat(null);
+      }
+      setConfirmDeleteCat(null);
+    } finally {
+      setDeletingCat(false);
     }
   }
 
@@ -465,6 +484,14 @@ export function BudgetTab({
                         </button>
                         <button
                           type="button"
+                          onClick={() => setConfirmDeleteCat(category)}
+                          className="rounded-lg bg-white p-1.5 text-[var(--theme-muted)] border border-[var(--theme-border)] hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          aria-label="Hapus anggaran"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() =>
                             onQuickAdd({
                               type: "expense",
@@ -619,6 +646,14 @@ export function BudgetTab({
                               title="Edit Nama & Pagu"
                             >
                               <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteCat(category)}
+                              className="rounded-lg p-1.5 text-[var(--theme-muted)] hover:bg-red-50 hover:text-red-600"
+                              title="Hapus Anggaran"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
@@ -1279,13 +1314,74 @@ export function BudgetTab({
                   />
                 </div>
               )}
-              <button
-                type="submit"
-                className="w-full rounded-2xl bg-[var(--theme-primary)] py-3 text-sm font-bold text-white hover:bg-[var(--theme-primary-hover)]"
-              >
-                Simpan Perubahan
-              </button>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = editingCat;
+                    setEditingCat(null);
+                    setConfirmDeleteCat(target);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-600 transition hover:bg-red-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Hapus
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 rounded-2xl bg-[var(--theme-primary)] py-3 text-sm font-bold text-white hover:bg-[var(--theme-primary-hover)]"
+                >
+                  Simpan Perubahan
+                </button>
+              </div>
             </form>
+        </ResponsiveModalShell>
+      )}
+
+      {/* Modal Konfirmasi Hapus Anggaran */}
+      {confirmDeleteCat && (
+        <ResponsiveModalShell
+          onClose={() => setConfirmDeleteCat(null)}
+          maxWidthClass="max-w-sm"
+        >
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg text-[var(--theme-ink)]">
+                  Hapus Anggaran?
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--theme-muted)]">
+                  Anggaran <strong>{confirmDeleteCat.name}</strong> akan
+                  dihapus dari daftar. Catatan transaksi lama tetap aman
+                  tersimpan di riwayat sebagai kategori <strong>Umum</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteCat(null)}
+                className="rounded-full p-1 text-[var(--theme-muted)] hover:bg-[var(--theme-surface-muted)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteCat(null)}
+                className="flex-1 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-muted)] py-2.5 text-xs font-bold text-[var(--theme-muted)]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deletingCat}
+                onClick={handleConfirmDeleteCategory}
+                className="flex-1 rounded-2xl bg-red-600 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {deletingCat ? "Menghapus..." : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
         </ResponsiveModalShell>
       )}
 

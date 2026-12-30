@@ -62,6 +62,7 @@ import {
   createReminderAction,
   createTransactionAction,
   deleteAccountAction,
+  deleteCategoryAction,
   deleteReminderAction,
   deleteTransactionAction,
   fetchSupabaseSnapshot,
@@ -1488,6 +1489,10 @@ export function PlannerApp({
                   color: string;
                 }) => {
                   const next = await addCategoryAction(snapshot, input);
+                  setSnapshot(next);
+                }}
+                onDeleteCategory={async (catId) => {
+                  const next = await deleteCategoryAction(snapshot, catId);
                   setSnapshot(next);
                 }}
                 onDeleteTransaction={async (txId) => {
