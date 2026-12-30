@@ -758,13 +758,13 @@ export function DashboardTab({
 
       {/* 3b. Pengingat & Agenda Mendatang Suami-Istri */}
       <section className="card-elevated rounded-[24px] p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3EBF8] text-[#753E96]">
+        <div className="mb-3.5 flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)] text-[var(--theme-primary)]">
               <BellRing className="h-4 w-4" />
             </span>
-            <div>
-              <h3 className="font-display text-lg text-[var(--theme-ink)]">
+            <div className="min-w-0">
+              <h3 className="font-display text-base leading-snug text-[var(--theme-ink)] sm:text-lg">
                 Agenda &amp; Pengingat Mendatang
               </h3>
               <p className="font-handwriting text-xs text-[var(--theme-muted)]">
@@ -775,16 +775,16 @@ export function DashboardTab({
           <button
             type="button"
             onClick={() => onNavigate("reminders")}
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--theme-primary)] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[var(--theme-primary-hover)]"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--theme-soft-strong)] bg-[var(--theme-soft)]/85 px-3 py-1.5 text-xs font-bold text-[var(--theme-soft-text)] shadow-2xs transition hover:bg-[var(--theme-soft)]"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Kelola Agenda</span>
+            <Plus className="h-3.5 w-3.5 text-[var(--theme-primary)]" />
+            <span>Kelola</span>
           </button>
         </div>
 
         {upcomingReminders.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--theme-border)] py-4 text-center text-xs text-[var(--theme-muted)]">
-            Belum ada agenda mendatang. Klik Tambah / Kelola untuk membuat pengingat.
+          <p className="rounded-2xl border border-dashed border-[var(--theme-border)] bg-[var(--theme-surface-muted)]/60 px-3 py-4 text-center text-xs text-[var(--theme-muted)]">
+            Belum ada agenda mendatang. Ketuk <strong className="text-[var(--theme-primary)]">+ Kelola</strong> untuk membuat pengingat.
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
