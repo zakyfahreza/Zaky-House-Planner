@@ -34,6 +34,21 @@ export async function POST(request: Request) {
     );
   }
 
+  const { data: existingAdmin } = await supabaseAdmin
+    .from("profiles")
+    .select("id")
+    .limit(1);
+
+  if (existingAdmin && existingAdmin.length > 0) {
+    return NextResponse.json(
+      {
+        error:
+          "Pendaftaran publik dinonaktifkan. Silakan login menggunakan akun keluarga yang sudah dibuat.",
+      },
+      { status: 403 }
+    );
+  }
+
   const { data: created, error: createError } =
     await supabaseAdmin.auth.admin.createUser({
       email,

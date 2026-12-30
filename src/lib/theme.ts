@@ -19,7 +19,7 @@ export interface SitePreferences {
 }
 
 export const DEFAULT_SITE_PREFERENCES: SitePreferences = {
-  siteName: "RumahZaky",
+  siteName: "Rumah Zaky",
   siteSubtitle: "Planner Rumah Tangga",
   heroSubtitle:
     "Kelola pemasukan, anggaran tagihan, dan menu 30 hari keluarga dalam satu halaman tenang.",

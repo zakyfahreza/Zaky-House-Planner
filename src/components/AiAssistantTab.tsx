@@ -613,7 +613,7 @@ export function AiAssistantTab({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--theme-border)]/60 pb-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--theme-primary)]">
                       <Sparkles className="h-3.5 w-3.5" />
-                      Asisten RumahZaky
+                      Asisten Rumah Zaky
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button

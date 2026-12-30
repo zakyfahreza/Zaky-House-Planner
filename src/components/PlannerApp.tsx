@@ -168,6 +168,9 @@ export function PlannerApp({
             ...DEFAULT_SITE_PREFERENCES,
             ...(JSON.parse(raw) as Partial<SitePreferences>),
           };
+          if (parsed.siteName === "RumahZaky") {
+            parsed.siteName = "Rumah Zaky";
+          }
           setPrefs(parsed);
         }
       } catch {
@@ -693,7 +696,7 @@ export function PlannerApp({
             </div>
             <div className="min-w-0">
               <p className="truncate font-display text-lg leading-none text-[var(--theme-ink)]">
-                {prefs.siteName || "RumahZaky"}
+                {prefs.siteName || "Rumah Zaky"}
               </p>
               <p className="mt-1 truncate text-[11px] font-medium text-[var(--theme-muted)]">
                 {prefs.siteSubtitle || "Planner Rumah Tangga"}
@@ -848,7 +851,7 @@ export function PlannerApp({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <h1 className="truncate font-display text-lg leading-tight text-[var(--theme-ink)] md:hidden">
-                        {prefs.siteName || "RumahZaky"}
+                        {prefs.siteName || "Rumah Zaky"}
                       </h1>
                       <h1 className="hidden truncate font-display text-2xl leading-tight text-[var(--theme-ink)] md:block">
                         {pageHeaderMeta[activeTab].title}
