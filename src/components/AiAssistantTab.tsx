@@ -9,6 +9,7 @@ import {
   Check,
   CheckCheck,
   Flame,
+  Loader2,
   Mic,
   Send,
   Sparkles,
@@ -140,8 +141,13 @@ export function AiAssistantTab({
   const [interimText, setInterimText] = useState("");
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [loadingTtsMsgId, setLoadingTtsMsgId] = useState<string | null>(null);
   const [inputFocused, setInputFocused] = useState(false);
   const [viewportChatMaxH, setViewportChatMaxH] = useState<number | null>(null);
+
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsCacheRef = useRef<Record<string, string>>({});
+  const ttsAbortRef = useRef<AbortController | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const isHoldingRef = useRef(false);
@@ -180,6 +186,15 @@ export function AiAssistantTab({
       if (finalizeTimerRef.current) window.clearTimeout(finalizeTimerRef.current);
       if (recTimerRef.current) window.clearInterval(recTimerRef.current);
       recognitionRef.current?.abort?.();
+      ttsAbortRef.current?.abort();
+      if (ttsAudioRef.current) {
+        ttsAudioRef.current.pause();
+        ttsAudioRef.current = null;
+      }
+      Object.values(ttsCacheRef.current).forEach((url) =>
+        URL.revokeObjectURL(url)
+      );
+      ttsCacheRef.current = {};
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -426,23 +441,109 @@ export function AiAssistantTab({
     }, 550);
   }
 
-  function toggleSpeakReply(msgId: string, text: string) {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
+  function stopAllSpeech() {
+    ttsAbortRef.current?.abort();
+    ttsAbortRef.current = null;
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current.currentTime = 0;
+      ttsAudioRef.current = null;
     }
-    if (speakingMsgId === msgId) {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
+    }
+    setLoadingTtsMsgId(null);
+    setSpeakingMsgId(null);
+  }
+
+  function speakWithBrowserMaleFallback(msgId: string, text: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setSpeakingMsgId(null);
       return;
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "id-ID";
-    utterance.rate = 1.02;
+    const voices = window.speechSynthesis.getVoices();
+    const idVoices = voices.filter((v) =>
+      v.lang.toLowerCase().startsWith("id")
+    );
+    const maleVoice =
+      idVoices.find((v) =>
+        /andika|rizky|budi|ardi|male|pria|cowok|man|idd|idc/i.test(v.name)
+      ) ?? idVoices[0];
+    if (maleVoice) utterance.voice = maleVoice;
+    utterance.pitch = 0.82;
+    utterance.rate = 0.98;
     utterance.onend = () => setSpeakingMsgId(null);
     utterance.onerror = () => setSpeakingMsgId(null);
     setSpeakingMsgId(msgId);
     window.speechSynthesis.speak(utterance);
+  }
+
+  function playAudioUrl(msgId: string, url: string) {
+    const audio = new Audio(url);
+    ttsAudioRef.current = audio;
+    audio.onended = () => {
+      if (ttsAudioRef.current === audio) ttsAudioRef.current = null;
+      setSpeakingMsgId(null);
+    };
+    audio.onerror = () => {
+      if (ttsAudioRef.current === audio) ttsAudioRef.current = null;
+      setSpeakingMsgId(null);
+    };
+    setSpeakingMsgId(msgId);
+    void audio.play().catch(() => {
+      setSpeakingMsgId(null);
+    });
+  }
+
+  async function toggleSpeakReply(msgId: string, text: string) {
+    if (speakingMsgId === msgId || loadingTtsMsgId === msgId) {
+      stopAllSpeech();
+      return;
+    }
+
+    stopAllSpeech();
+
+    const cachedUrl = ttsCacheRef.current[msgId];
+    if (cachedUrl) {
+      playAudioUrl(msgId, cachedUrl);
+      return;
+    }
+
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+    setLoadingTtsMsgId(msgId);
+
+    try {
+      const res = await fetch("/api/ai/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted) return;
+
+      if (!res.ok) {
+        setLoadingTtsMsgId(null);
+        speakWithBrowserMaleFallback(msgId, text);
+        return;
+      }
+
+      const blob = await res.blob();
+      if (controller.signal.aborted) return;
+
+      const audioUrl = URL.createObjectURL(blob);
+      ttsCacheRef.current[msgId] = audioUrl;
+      setLoadingTtsMsgId(null);
+      playAudioUrl(msgId, audioUrl);
+    } catch {
+      if (controller.signal.aborted) return;
+      setLoadingTtsMsgId(null);
+      speakWithBrowserMaleFallback(msgId, text);
+    }
   }
 
   async function handleApprove(msgId: string, action: AiProposedAction) {
@@ -620,13 +721,17 @@ export function AiAssistantTab({
                         type="button"
                         onClick={() => toggleSpeakReply(msg.id, msg.content)}
                         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
-                          speakingMsgId === msg.id
+                          speakingMsgId === msg.id || loadingTtsMsgId === msg.id
                             ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white"
                             : "border-[var(--theme-border)] bg-[var(--theme-surface-muted)] text-[var(--theme-muted)] hover:text-[var(--theme-ink)]"
                         }`}
-                        title="Bacakan suara"
+                        title="Bacakan dengan suara pria"
                       >
-                        {speakingMsgId === msg.id ? (
+                        {loadingTtsMsgId === msg.id ? (
+                          <>
+                            <Loader2 className="h-3 w-3 animate-spin" /> Memuat...
+                          </>
+                        ) : speakingMsgId === msg.id ? (
                           <>
                             <VolumeX className="h-3 w-3" /> Stop
                           </>
