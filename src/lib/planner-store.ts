@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createDemoSnapshot } from "@/lib/demo-data";
 import { getTodayDateString } from "@/lib/format";
 import {
@@ -72,12 +73,10 @@ export function resetDemoSnapshot(monthKey: string): PlannerSnapshot {
   return fresh;
 }
 
-export async function fetchSupabaseSnapshot(
+export async function loadSupabaseSnapshotWithClient(
+  supabase: SupabaseClient,
   monthKey: string
 ): Promise<PlannerSnapshot | null> {
-  const supabase = createSupabaseBrowserClient();
-  if (!supabase) return null;
-
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -205,6 +204,14 @@ export async function fetchSupabaseSnapshot(
     groceryChecks,
     reminders: (remRes.data ?? []) as HouseholdReminder[],
   };
+}
+
+export async function fetchSupabaseSnapshot(
+  monthKey: string
+): Promise<PlannerSnapshot | null> {
+  const supabase = createSupabaseBrowserClient();
+  if (!supabase) return null;
+  return loadSupabaseSnapshotWithClient(supabase, monthKey);
 }
 
 export async function createTransactionAction(

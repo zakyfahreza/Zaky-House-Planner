@@ -112,6 +112,48 @@ type NavTab =
 
 const SITE_PREFS_KEY = "zaky_planner_site_prefs_v1";
 const SIDEBAR_COLLAPSED_KEY = "zaky_planner_sidebar_collapsed_v1";
+const SUPA_CACHE_KEY = "zaky_planner_supa_cache_v1";
+const ACTIVE_TAB_KEY = "zaky_planner_active_tab_v1";
+
+const VALID_NAV_TABS: NavTab[] = [
+  "dashboard",
+  "assistant",
+  "budget",
+  "reminders",
+  "meals",
+  "grocery",
+  "settings",
+];
+
+function saveSupaCache(data: PlannerSnapshot) {
+  if (typeof window === "undefined" || data.mode !== "supabase") return;
+  try {
+    window.localStorage.setItem(SUPA_CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function loadSupaCache(): PlannerSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SUPA_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PlannerSnapshot;
+    return parsed?.mode === "supabase" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearSupaCache() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(SUPA_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface PlannerAppProps {
   initialMonthKey: string;
@@ -128,8 +170,14 @@ export function PlannerApp({
     initialSnapshot
   );
   const snapshotRef = useRef<PlannerSnapshot | null>(initialSnapshot);
+  const skipInitialFetchRef = useRef<boolean>(
+    initialSnapshot?.mode === "supabase"
+  );
   useEffect(() => {
     snapshotRef.current = snapshot;
+    if (snapshot?.mode === "supabase") {
+      saveSupaCache(snapshot);
+    }
   }, [snapshot]);
   const [demoForced, setDemoForced] = useState(false);
   const [authScreenRequested, setAuthScreenRequested] = useState(false);
@@ -183,6 +231,10 @@ export function PlannerApp({
       try {
         if (window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1") {
           setSidebarCollapsed(true);
+        }
+        const savedTab = window.sessionStorage.getItem(ACTIVE_TAB_KEY) as NavTab | null;
+        if (savedTab && VALID_NAV_TABS.includes(savedTab)) {
+          setActiveTab(savedTab);
         }
       } catch {
         // Ignore storage errors
@@ -445,21 +497,68 @@ export function PlannerApp({
     return () => window.cancelAnimationFrame(raf);
   }, [activeTab]);
 
+  const switchTab = useCallback((nextTab: NavTab) => {
+    setActiveTab(nextTab);
+    setMobileMenuOpen(false);
+    try {
+      window.sessionStorage.setItem(ACTIVE_TAB_KEY, nextTab);
+    } catch {
+      // Ignore storage errors
+    }
+    if (typeof window !== "undefined" && window.scrollY > 24) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
   const loadData = useCallback(async (targetMonth: string, useDemo = false) => {
     if (!useDemo && isSupabaseConfigured()) {
+      const supabase = createSupabaseBrowserClient();
+      const sessionRes = supabase ? await supabase.auth.getSession() : null;
+      const hasSession = Boolean(sessionRes?.data?.session);
+
+      if (hasSession && !snapshotRef.current) {
+        const cached = loadSupaCache();
+        if (cached) {
+          setSnapshot(cached);
+        }
+      }
+
       const supaSnap = await fetchSupabaseSnapshot(targetMonth);
       if (supaSnap) {
         setSnapshot(supaSnap);
         return;
       }
-      setSnapshot(null);
+
+      if (!hasSession) {
+        clearSupaCache();
+        setSnapshot(null);
+      }
       return;
     }
     setSnapshot(loadDemoSnapshot(targetMonth));
   }, []);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        clearSupaCache();
+        setSnapshot(null);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
     if (authScreenRequested) return;
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+      return;
+    }
     let active = true;
     const useDemo = !isSupabaseConfigured() || demoForced;
     Promise.resolve().then(async () => {
@@ -473,6 +572,12 @@ export function PlannerApp({
   }, [monthKey, demoForced, authScreenRequested, loadData]);
 
   async function handleLogout() {
+    clearSupaCache();
+    try {
+      window.sessionStorage.removeItem(ACTIVE_TAB_KEY);
+    } catch {
+      // Ignore storage errors
+    }
     if (snapshot?.mode === "supabase") {
       const supabase = createSupabaseBrowserClient();
       if (supabase) await supabase.auth.signOut();
@@ -788,7 +893,7 @@ export function PlannerApp({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => setActiveTab(item.id)}
+                        onClick={() => switchTab(item.id)}
                         title={
                           sidebarCollapsed
                             ? item.badge
@@ -1037,8 +1142,7 @@ export function PlannerApp({
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab("assistant");
-                      setMobileMenuOpen(false);
+                      switchTab("assistant");
                     }}
                     className={`flex h-9 w-9 items-center justify-center rounded-full border transition md:hidden ${activeTab === "assistant"
                       ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white"
@@ -1053,8 +1157,7 @@ export function PlannerApp({
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab("settings");
-                      setMobileMenuOpen(false);
+                      switchTab("settings");
                     }}
                     className={`flex h-9 w-9 items-center justify-center rounded-full border transition md:hidden ${activeTab === "settings"
                       ? "border-[var(--theme-primary)] bg-[var(--theme-primary)] text-white"
@@ -1159,8 +1262,7 @@ export function PlannerApp({
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveTab("settings");
-                        setMobileMenuOpen(false);
+                        switchTab("settings");
                       }}
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--theme-border)] bg-white px-3 py-2 text-xs font-bold text-[var(--theme-ink)]"
                     >
@@ -1210,7 +1312,7 @@ export function PlannerApp({
                 summary={summary}
                 monthKey={monthKey}
                 heroSubtitle={prefs.heroSubtitle}
-                onNavigate={(t) => setActiveTab(t)}
+                onNavigate={(t) => switchTab(t)}
                 onQuickAdd={(opts) => handleOpenQuickAdd(opts)}
                 onToggleBillPaid={async (cat: BudgetCategory, amount: number) => {
                   const next = await toggleBillPaymentAction(
@@ -1638,7 +1740,7 @@ export function PlannerApp({
                   mobileTabRefs.current[tab.id] = el;
                 }}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => switchTab(tab.id)}
                 className={`relative z-10 flex items-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-colors duration-200 ${active
                   ? "px-3.5 text-white"
                   : "px-2.5 text-[var(--theme-nav-muted)] hover:text-white"
